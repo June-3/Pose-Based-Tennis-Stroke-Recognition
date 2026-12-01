@@ -1,0 +1,22 @@
+# StrokeSense — Python dependencies
+# Install on the GPU machine: pip install -r requirements.txt
+
+# --- Deep learning -------------------------------------------------------
+torch>=2.1
+torchvision>=0.16
+
+# --- Model A: pose extraction -------------------------------------------
+mediapipe>=0.10
+
+# --- Video decoding for Model B -----------------------------------------
+# OpenCV is the single decoder used by FinalProject/data/video_io.py
+# (both the pose pass and the 16-frame sampler share it).
+opencv-python-headless>=4.8
+
+# --- Data handling, metrics, plots --------------------------------------
+numpy>=1.24
+pandas>=2.0
+scikit-learn>=1.3
+matplotlib>=3.7
+seaborn>=0.12
+tqdm>=4.66
