@@ -9,6 +9,8 @@ never a horizontal flip) is applied.  The numeric helpers are pure numpy and
 unit-tested; only :class:`PoseExtractor` needs MediaPipe and OpenCV.
 """
 
+from pathlib import Path
+
 import numpy as np
 
 from FinalProject import config
@@ -169,8 +171,6 @@ class PoseSequence:
 
 def cache_path(clip_id, cache_root=config.CACHE_DIR):
     """Return the ``.npz`` cache path for a clip's pose features."""
-    from pathlib import Path
-
     return Path(cache_root) / "pose" / f"{clip_id}.npz"
 
 
@@ -200,22 +200,53 @@ def load_sequence(path):
         )
 
 
-class PoseExtractor:
-    """Wraps a MediaPipe Pose graph so one graph is reused across many clips.
+#: MediaPipe Pose Landmarker (lite) model asset, and where it is cached locally.
+_POSE_MODEL_URL = (
+    "https://storage.googleapis.com/mediapipe-models/pose_landmarker/"
+    "pose_landmarker_lite/float16/latest/pose_landmarker_lite.task"
+)
+_POSE_MODEL_PATH = config.DATA_ROOT / "mediapipe" / "pose_landmarker_lite.task"
 
-    MediaPipe and OpenCV are imported lazily, so importing this module (and the
-    pure-numpy helpers above) stays cheap and dependency-free for the tests.
+
+def ensure_pose_model(path=_POSE_MODEL_PATH, url=_POSE_MODEL_URL):
+    """Download the Pose Landmarker model asset once and return its path.
+
+    args:
+        path: where to cache the ``.task`` model (git-ignored under ``data/``)
+        url: the model asset URL
+    outputs:
+        the local ``Path`` to the model file
+    """
+    import urllib.request
+
+    path = Path(path)
+    if not path.exists() or path.stat().st_size < 1000:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        urllib.request.urlretrieve(url, path)
+    return path
+
+
+class PoseExtractor:
+    """Wraps a MediaPipe Pose Landmarker so one graph is reused across clips.
+
+    Uses MediaPipe's current Tasks API (the legacy ``mp.solutions.pose`` graph
+    was removed in newer releases).  MediaPipe and OpenCV are imported lazily, so
+    importing this module (and the pure-numpy helpers above) stays cheap and
+    dependency-free for the tests.
     """
 
-    def __init__(self, min_detection_confidence=0.5, min_tracking_confidence=0.5):
-        import mediapipe as mp  # lazy: heavy, optional on CPU-only machines
+    def __init__(self, model_path=None, min_detection_confidence=0.5):
+        from mediapipe.tasks import python as mp_python
+        from mediapipe.tasks.python import vision
 
-        self._pose = mp.solutions.pose.Pose(
-            static_image_mode=False,
-            model_complexity=1,
-            min_detection_confidence=min_detection_confidence,
-            min_tracking_confidence=min_tracking_confidence,
+        model_path = ensure_pose_model() if model_path is None else Path(model_path)
+        options = vision.PoseLandmarkerOptions(
+            base_options=mp_python.BaseOptions(model_asset_path=str(model_path)),
+            running_mode=vision.RunningMode.IMAGE,
+            num_poses=1,
+            min_pose_detection_confidence=min_detection_confidence,
         )
+        self._landmarker = vision.PoseLandmarker.create_from_options(options)
 
     def landmarks_for_frames(self, frames):
         """Run pose estimation over RGB frames into a ``(T, 33, 4)`` array.
@@ -226,19 +257,22 @@ class PoseExtractor:
             a float32 array of shape ``(T, 33, 4)``; frames with no detection
             are filled with NaN coordinates and zero visibility
         """
+        import mediapipe as mp
+
         output = np.full((len(frames), config.POSE.num_keypoints, 4), np.nan, dtype=np.float32)
         for index, frame in enumerate(frames):
-            result = self._pose.process(np.ascontiguousarray(frame))
-            if result.pose_landmarks is None:
+            image = mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(frame))
+            result = self._landmarker.detect(image)
+            if not result.pose_landmarks:
                 output[index, :, 3] = 0.0
                 continue
-            for landmark_index, landmark in enumerate(result.pose_landmarks.landmark):
+            for landmark_index, landmark in enumerate(result.pose_landmarks[0]):
                 output[index, landmark_index] = (landmark.x, landmark.y, landmark.z, landmark.visibility)
         return output
 
     def close(self):
         """Release the underlying MediaPipe graph."""
-        self._pose.close()
+        self._landmarker.close()
 
 
 def extract_sequence(video_path, extractor):
