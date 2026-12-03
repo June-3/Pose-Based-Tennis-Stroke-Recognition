@@ -108,25 +108,51 @@ worth it when the footage sits on slow storage.
 ## 5. Smoke tests (no dataset, no GPU)
 
 ```bash
-python tests/test_data_pipeline.py     # or: pytest tests -q
-python tests/test_features.py          # needs numpy
+uv run python -m pytest tests -q        # or run any tests/test_*.py directly
 ```
 
-The first fabricates a THETIS-shaped directory of empty `.avi` files and checks
-the scanner, the split (disjoint, reproducible, class coverage) and the
-manifest round-trip. The second checks the numeric building blocks on synthetic
-arrays: hip normalisation, interpolation of missed detections, resampling to
-64×99, rotation / time-stretch bounds, uniform frame sampling, resize,
-Kinetics normalisation and both cache round-trips.
+Every suite runs on fabricated/synthetic data (no THETIS download), and each
+one skips cleanly when an optional dependency (torch, sklearn, mediapipe) is
+absent, so the pure-numpy checks pass anywhere:
 
-## 6. Training and evaluation
+- `test_data_pipeline` — scanner, player split, manifest round-trip (uses the
+  real `p<id>_<token>_s<take>.avi` name format).
+- `test_features` — hip normalisation, missed-detection interpolation, 64×99
+  resampling, augmentation bounds, frame sampling/resize, Kinetics norm, caches.
+- `test_datasets` / `test_baselines` / `test_evaluate` / `test_training` /
+  `test_models` — the serving DataLoaders, the baselines, the metrics, the
+  training loop and both models' forward/shape contracts.
 
-Training is executed on the GPU machine (single Tesla T4, 8 GB) by running
-[`Tennis_Stroke_Recognition.ipynb`](Tennis_Stroke_Recognition.ipynb) top to
-bottom. This repository is the code-construction workspace: it does not run
-networks.
+## 6. Reproduce the results table
+
+Run on the GPU machine (single Tesla T4, 8 GB) after steps 1–4:
+
+```bash
+uv run python scripts/check_data.py --root data/THETIS --workers 4   # optional: data-quality audit
+uv run python scripts/run_experiments.py                            # random, forest, Model A, Model B
+```
+
+`run_experiments.py` trains all models, scores them identically through
+`FinalProject.evaluate` on the held-out test split, and writes
+`results/results.json` (accuracy, macro-F1, per-class, latency) plus one
+confusion matrix per model under `outputs/`. Use `--models pose` (etc.) to run a
+subset. The same code can also be driven cell-by-cell from the notebooks.
+
+## Attribution
+
+- **Dataset:** THETIS — Gourgari et al., "THETIS: Three Dimensional Tennis
+  Shots, a Human Action Dataset," CVPR Workshops 2013
+  (<https://github.com/THETIS-dataset/dataset>). Not redistributed here.
+- **Pose estimation:** Google MediaPipe Pose Landmarker.
+- **Model B backbone:** torchvision R(2+1)D-18, pretrained on Kinetics-400
+  (Tran et al., CVPR 2018).
+- **Libraries:** PyTorch, torchvision, scikit-learn, OpenCV, NumPy, matplotlib.
+- **AI tool use:** parts of the scaffolding, tests and documentation were drafted
+  with the assistance of an AI coding assistant and reviewed by the authors.
 
 ## Status
 
-Milestones M0–M6 are tracked in `requirement.md` (local-only notes file, not
-committed to GitHub).
+Data pipeline, player split, feature pipelines, serving DataLoaders, baselines,
+both models, the shared training loop and the evaluation/metrics are implemented
+and unit-tested. The headline numbers are produced by `run_experiments.py` on
+the GPU machine (see §6). Milestones are tracked in `requirement.md` (local-only).
