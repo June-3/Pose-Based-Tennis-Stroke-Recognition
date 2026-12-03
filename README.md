@@ -15,9 +15,10 @@ Evaluation: accuracy, macro F1, confusion matrix, inference latency, on a
 player-level (70/15/15) split. Baselines: random guessing (8.3%) and a Random
 Forest on keypoint summary statistics.
 
-The final report is [`Tennis_Stroke_Recognition.ipynb`](Tennis_Stroke_Recognition.ipynb);
-all training and evaluation code lives there and imports the model package
-[`FinalProject/`](FinalProject).
+The walkthrough is four numbered notebooks that import the model package
+[`FinalProject/`](FinalProject) and run one stage each:
+[`00_data`](00_data.ipynb) · [`01_model_a`](01_model_a.ipynb) ·
+[`02_model_b`](02_model_b.ipynb) · [`03_evaluation`](03_evaluation.ipynb).
 
 ## Repository layout
 
@@ -34,9 +35,8 @@ FinalProject/                 model package imported by the notebooks
 └── models/                   Model A (BiLSTM), Model B (R(2+1)D-18), baselines
 scripts/prepare_manifest.py   scan dataset + build manifest and split
 scripts/prepare_features.py   cache pose features (and optionally video frames)
-tests/test_data_pipeline.py   CPU-only smoke test (synthetic dataset tree)
-tests/test_features.py        CPU-only smoke test (synthetic arrays, needs numpy)
-Tennis_Stroke_Recognition.ipynb
+tests/test_*.py               CPU smoke tests (synthetic data; skip on missing deps)
+00_data / 01_model_a / 02_model_b / 03_evaluation .ipynb   stage-by-stage walkthrough
 pyproject.toml / uv.lock      dependencies and pinned lockfile (uv)
 ```
 
@@ -136,7 +136,9 @@ uv run python scripts/run_experiments.py                            # random, fo
 `FinalProject.evaluate` on the held-out test split, and writes
 `results/results.json` (accuracy, macro-F1, per-class, latency) plus one
 confusion matrix per model under `outputs/`. Use `--models pose` (etc.) to run a
-subset. The same code can also be driven cell-by-cell from the notebooks.
+subset. The same flow can be run stage-by-stage in the notebooks
+[`00_data`](00_data.ipynb) → [`01_model_a`](01_model_a.ipynb) →
+[`02_model_b`](02_model_b.ipynb) → [`03_evaluation`](03_evaluation.ipynb).
 
 ## Attribution
 
