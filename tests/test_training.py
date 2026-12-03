@@ -74,6 +74,36 @@ def test_early_stopping_triggers() -> None:
     assert len(history) < 50, "early stopping should end the run before all epochs"
 
 
+def test_checkpoint_resumes_and_skips_finished_stage() -> None:
+    if not HAVE_TORCH:
+        print("SKIP: torch not installed")
+        return
+    import tempfile
+
+    from FinalProject import training
+
+    quiet = lambda *a: None  # noqa: E731
+    torch.manual_seed(0)
+    train_loader, val_loader = _loaders()
+    with tempfile.TemporaryDirectory() as tmp:
+        ckpt = Path(tmp) / "run.ckpt"
+        # "Crash" after 3 epochs, then resume to 6: history continues, not restarts.
+        training.train_model(_Tiny(), train_loader, val_loader, epochs=3, lr=1e-2,
+                             num_classes=3, log=quiet, checkpoint_path=ckpt)
+        assert ckpt.exists()
+        state = torch.load(ckpt, weights_only=False)
+        state["finished"] = False  # epochs=3 marked it done; pretend it was interrupted
+        torch.save(state, ckpt)
+        _, history = training.train_model(_Tiny(), train_loader, val_loader, epochs=6, lr=1e-2,
+                                          num_classes=3, log=quiet, checkpoint_path=ckpt)
+        assert [row["epoch"] for row in history] == [1, 2, 3, 4, 5, 6]
+
+        # A finished stage is not re-trained: the saved history comes straight back.
+        _, again = training.train_model(_Tiny(), train_loader, val_loader, epochs=6, lr=1e-2,
+                                        num_classes=3, log=quiet, checkpoint_path=ckpt)
+        assert again == history
+
+
 def _run_all() -> int:
     if not HAVE_TORCH:
         print("SKIP: torch not installed")

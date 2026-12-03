@@ -35,6 +35,23 @@ from FinalProject.utils import ensure_dir, get_logger, set_seed, write_json  # n
 LOGGER = get_logger("scripts.run_experiments")
 
 
+def _save_weights(model, name):
+    """Write a trained model's state_dict to ``checkpoints/<name>.pt``.
+
+    args:
+        model: trained torch module
+        name: file stem (the runner name)
+    outputs:
+        path of the saved checkpoint
+    """
+    import torch
+
+    path = ensure_dir(config.CHECKPOINT_DIR) / f"{name}.pt"
+    torch.save(model.state_dict(), path)
+    LOGGER.info("saved weights -> %s", path)
+    return path
+
+
 def _device(requested):
     import torch
 
@@ -91,12 +108,14 @@ def run_pose(records, assignment, cache_root, device, num_workers, **_):
         grad_clip=5.0,
         device=device,
         log=LOGGER.info,
+        checkpoint_path=config.CHECKPOINT_DIR / "pose_train.ckpt",
     )
     y_true, y_pred, _ = evaluate.predict_torch(model, loaders["test"], device)
     metrics = evaluate.classification_metrics(y_true, y_pred)
     example, _ = next(iter(loaders["test"]))
     metrics["latency_ms_per_clip"] = evaluate.inference_latency(model, example, device=device)
     metrics["epochs_trained"] = len(history)
+    _save_weights(model, "pose")
     return metrics, history
 
 
@@ -113,6 +132,7 @@ def run_video(records, assignment, root, device, num_workers, **_):
         epochs=config.VIDEO_TRAIN.head_epochs, lr=config.VIDEO_TRAIN.head_learning_rate,
         weight_decay=config.VIDEO_TRAIN.weight_decay, params=r2plus1d.head_parameters(model),
         patience=config.VIDEO_TRAIN.patience, device=device, log=LOGGER.info,
+        checkpoint_path=config.CHECKPOINT_DIR / "video_head.ckpt",
     )
     # Stage 2: unfreeze the last block at a lower learning rate.
     stage2_params = r2plus1d.unfreeze_last_block(model)
@@ -121,12 +141,14 @@ def run_video(records, assignment, root, device, num_workers, **_):
         epochs=config.VIDEO_TRAIN.finetune_epochs, lr=config.VIDEO_TRAIN.finetune_learning_rate,
         weight_decay=config.VIDEO_TRAIN.weight_decay, params=stage2_params,
         patience=config.VIDEO_TRAIN.patience, device=device, log=LOGGER.info,
+        checkpoint_path=config.CHECKPOINT_DIR / "video_finetune.ckpt",
     )
     y_true, y_pred, _ = evaluate.predict_torch(model, loaders["test"], device)
     metrics = evaluate.classification_metrics(y_true, y_pred)
     example, _ = next(iter(loaders["test"]))
     metrics["latency_ms_per_clip"] = evaluate.inference_latency(model, example, device=device)
     metrics["epochs_trained"] = len(hist1) + len(hist2)
+    _save_weights(model, "video")
     return metrics, {"head": hist1, "finetune": hist2}
 
 
@@ -180,8 +202,9 @@ def main(argv=None):
         if history is not None:
             write_json(history, config.OUTPUT_DIR / f"history_{name}.json")
 
-    ensure_dir(Path(args.results).parent)
-    write_json({"seed": config.SEED, "device": device, "models": results}, args.results)
+        # Merge after every model: a later crash keeps the finished numbers, and
+        # entries written by the notebooks for other models are preserved.
+        evaluate.record_result(name, metrics, args.results)
 
     print("\n" + "=" * 58)
     print(f"{'model':<10} {'accuracy':>9} {'macro-F1':>9} {'ms/clip':>9}")

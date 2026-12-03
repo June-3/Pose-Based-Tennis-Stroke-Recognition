@@ -13,6 +13,8 @@ Two torch helpers turn a model + DataLoader into those label arrays
 (:func:`inference_latency`); torch is imported lazily inside them.
 """
 
+from pathlib import Path
+
 import numpy as np
 
 from FinalProject import config
@@ -217,3 +219,50 @@ def plot_confusion_matrix(matrix, class_names=config.CLASS_NAMES, normalize=True
     figure.colorbar(image, ax=ax, fraction=0.046)
     figure.tight_layout()
     return figure
+
+
+def plot_history(history, title=None):
+    """Plot per-epoch training curves returned by ``training.train_model``.
+
+    args:
+        history: list of per-epoch dicts (``train_loss``, ``val_loss``,
+            ``val_acc``, ``val_macro_f1``); several stages can be concatenated
+        title: optional figure title
+    outputs:
+        matplotlib Figure with a loss panel and a validation-score panel
+    """
+    import matplotlib.pyplot as plt
+
+    epochs = np.arange(1, len(history) + 1)
+    fig, (ax_loss, ax_score) = plt.subplots(1, 2, figsize=(11, 4))
+    ax_loss.plot(epochs, [h["train_loss"] for h in history], label="train")
+    ax_loss.plot(epochs, [h["val_loss"] for h in history], label="val")
+    ax_loss.set_xlabel("epoch"); ax_loss.set_ylabel("cross-entropy"); ax_loss.set_title("loss"); ax_loss.legend()
+    ax_score.plot(epochs, [h["val_acc"] for h in history], label="val accuracy")
+    ax_score.plot(epochs, [h["val_macro_f1"] for h in history], label="val macro-F1")
+    ax_score.set_xlabel("epoch"); ax_score.set_ylim(0, 1); ax_score.set_title("validation"); ax_score.legend()
+    if title:
+        fig.suptitle(title)
+    fig.tight_layout()
+    return fig
+
+
+def record_result(name, metrics, path=None):
+    """Merge one model's metrics into the shared results file.
+
+    Lets the notebooks and ``scripts/run_experiments.py`` fill the same table
+    that ``03_evaluation`` reads, without one overwriting the other.
+
+    args:
+        name: model key (``random``, ``forest``, ``pose``, ``video``)
+        metrics: dict from :func:`classification_metrics` (plus extras)
+        path: results JSON (default ``results/results.json``)
+    outputs:
+        path of the updated file
+    """
+    from FinalProject.utils import read_json, write_json
+
+    path = config.PROJECT_ROOT / "results" / "results.json" if path is None else path
+    payload = read_json(path) if Path(path).exists() else {"seed": config.SEED, "models": {}}
+    payload.setdefault("models", {})[name] = metrics
+    return write_json(payload, path)

@@ -8,9 +8,16 @@ restored to its best-validation weights plus a per-epoch history.
 Two-stage fine-tuning (Model B's head-only then unfreeze) is done by calling
 :func:`train_model` twice: first with ``params`` set to the head, then again
 with a lower ``lr`` and the unfrozen parameters.
+
+Crash safety: pass ``checkpoint_path`` and the loop writes its full state
+(weights, optimiser, early-stopping counters, history) after every epoch, and
+resumes from that file when called again -- so an interrupted run loses at most
+one epoch.  A finished stage is marked as such and is not re-trained.
 """
 
 import copy
+import os
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -52,6 +59,7 @@ def train_model(
     grad_clip=None,
     num_classes=config.NUM_CLASSES,
     log=print,
+    checkpoint_path=None,
 ):
     """Train a model with Adam + early stopping on the validation score.
 
@@ -69,6 +77,7 @@ def train_model(
         grad_clip: optional max gradient norm
         num_classes: for the validation macro-F1
         log: where to print progress (``print`` or a logger call)
+        checkpoint_path: optional file for per-epoch state; resumed if it exists
     outputs:
         ``(model, history)`` -- the model restored to its best-validation weights,
         and a list of per-epoch dicts
@@ -85,8 +94,37 @@ def train_model(
     best_epoch = 0
     bad_epochs = 0
     history = []
+    start_epoch = 1
 
-    for epoch in range(1, epochs + 1):
+    if checkpoint_path is not None and Path(checkpoint_path).exists():
+        state = torch.load(checkpoint_path, map_location=device, weights_only=False)
+        model.load_state_dict(state["model"])
+        optimizer.load_state_dict(state["optimizer"])
+        best_score, best_state = state["best_score"], state["best_state"]
+        best_epoch, bad_epochs, history = state["best_epoch"], state["bad_epochs"], state["history"]
+        start_epoch = state["epoch"] + 1
+        if state["finished"]:
+            log(f"checkpoint {checkpoint_path}: stage already finished (best epoch {best_epoch}), skipping")
+            model.load_state_dict(best_state)
+            return model, history
+        log(f"resuming from {checkpoint_path} at epoch {start_epoch}")
+
+    def _save(epoch, finished):
+        if checkpoint_path is None:
+            return
+        Path(checkpoint_path).parent.mkdir(parents=True, exist_ok=True)
+        tmp = f"{checkpoint_path}.tmp"
+        torch.save(
+            {
+                "model": model.state_dict(), "optimizer": optimizer.state_dict(), "epoch": epoch,
+                "best_score": best_score, "best_state": best_state, "best_epoch": best_epoch,
+                "bad_epochs": bad_epochs, "history": history, "finished": finished,
+            },
+            tmp,
+        )
+        os.replace(tmp, checkpoint_path)  # atomic: a crash mid-write keeps the previous file
+
+    for epoch in range(start_epoch, epochs + 1):
         model.train()
         total = 0
         loss_sum = 0.0
@@ -123,7 +161,9 @@ def train_model(
             bad_epochs += 1
             if patience is not None and bad_epochs >= patience:
                 log(f"early stop at epoch {epoch} (best epoch {best_epoch})")
+                _save(epoch, finished=True)
                 break
+        _save(epoch, finished=epoch == epochs)
 
     model.load_state_dict(best_state)
     return model, history
