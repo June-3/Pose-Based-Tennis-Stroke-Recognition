@@ -22,7 +22,7 @@ try:
 except ImportError:  # pragma: no cover - depends on environment
     np = None
 
-SKIP_REASON = "numpy is not installed (pip install -r requirements.txt)"
+SKIP_REASON = "numpy is not installed (uv sync --extra cpu)"
 
 POSITION_TOLERANCE = 1e-5
 
@@ -245,6 +245,26 @@ def test_video_cache_round_trip() -> None:
         assert loaded.frames.shape == (16, 8, 8, 3)
         assert loaded.source_frames == 42
         assert np.isclose(loaded.span, 0.9)
+
+
+def test_summarize_quality_flags_low_detection_and_failures() -> None:
+    from FinalProject.data import quality
+
+    entries = [
+        {"clip_id": "p01_smash_1", "class_name": "smash", "status": "ok", "frames": 40, "detection_rate": 0.95, "error": None},
+        {"clip_id": "p02_smash_1", "class_name": "smash", "status": "ok", "frames": 30, "detection_rate": 0.30, "error": None},
+        {"clip_id": "p03_backhand_1", "class_name": "backhand", "status": "failed", "frames": 0, "detection_rate": 0.0, "error": "PoseExtractionError: no pose"},
+    ]
+    report = quality.summarize_quality(entries, min_detection_rate=0.5)
+
+    assert (report["num_clips"], report["num_ok"], report["num_failed"]) == (3, 2, 1)
+    assert np.isclose(report["overall_mean_detection_rate"], 0.625)
+    assert report["per_class"]["smash"]["clips"] == 2
+    assert np.isclose(report["per_class"]["smash"]["min_detection_rate"], 0.30)
+    # Only the 30%-detection clip is flagged; the failure is listed separately.
+    assert [item["clip_id"] for item in report["low_detection"]] == ["p02_smash_1"]
+    assert [item["clip_id"] for item in report["failures"]] == ["p03_backhand_1"]
+    assert isinstance(quality.format_report(report), str)
 
 
 def _run_all() -> int:
