@@ -28,7 +28,11 @@ from FinalProject.data import splits, thetis  # noqa: E402
 
 
 def build_fake_thetis(root: Path, players: int = config.NUM_PLAYERS, takes: int = 3) -> Path:
-    """Create ``<root>/VIDEO_RGB/<class>/p<id>_<token>_<seq>.avi`` for every class."""
+    """Create ``<root>/VIDEO_RGB/<class>/p<id>_<token>_s<take>.avi`` for every class.
+
+    This mirrors the real THETIS file names (e.g. ``p10_backhand_s1.avi``): the
+    take carries an ``s`` prefix and the tokens are the dataset's short forms.
+    """
     short_tokens = {
         "backhand": "backhand",
         "backhand2hands": "backhand2h",
@@ -49,7 +53,7 @@ def build_fake_thetis(root: Path, players: int = config.NUM_PLAYERS, takes: int 
         class_dir.mkdir(parents=True, exist_ok=True)
         for player in range(1, players + 1):
             for seq in range(1, takes + 1):
-                (class_dir / f"p{player}_{short_tokens[class_name]}_{seq}.avi").touch()
+                (class_dir / f"p{player}_{short_tokens[class_name]}_s{seq}.avi").touch()
     return rgb_root
 
 
@@ -138,6 +142,9 @@ def test_short_tokens_are_canonical() -> None:
     assert thetis.canonical_class("unknown") is None
     assert thetis.parse_clip_filename("p12_serflat_2.avi") == (12, "serflat", 2)
     assert thetis.parse_clip_filename("p3_backhand_slice_1.avi") == (3, "backhand_slice", 1)
+    # Real THETIS names carry an "s" take prefix.
+    assert thetis.parse_clip_filename("p10_backhand_s1.avi") == (10, "backhand", 1)
+    assert thetis.parse_clip_filename("p7_backhand2h_s3.avi") == (7, "backhand2h", 3)
 
 
 def _run_all() -> int:

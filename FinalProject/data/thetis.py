@@ -15,10 +15,12 @@ from pathlib import Path
 
 from FinalProject import config
 
-#: ``p<player>_<token>_<seq>.avi``.  The token may itself contain underscores
-#: (for example ``backhand_slice``), so player and sequence are anchored to the
-#: ends and the token is whatever is left in the middle.
-_FILENAME_RE = re.compile(r"^p(\d+)_(.+)_(\d+)$", re.IGNORECASE)
+#: ``p<player>_<token>_s<take>.avi`` in the real THETIS release (e.g.
+#: ``p10_backhand_s1.avi``); a bare numeric take (``..._1``) is also accepted.
+#: The token may itself contain underscores (for example ``backhand_slice``),
+#: so the player and take are anchored to the ends and the token is whatever is
+#: left in the middle.  The ``s`` take prefix is optional.
+_FILENAME_RE = re.compile(r"^p(\d+)_(.+)_s?(\d+)$", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
