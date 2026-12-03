@@ -1,0 +1,62 @@
+[project]
+name = "strokesense"
+version = "0.1.0"
+description = "StrokeSense: pose-based tennis stroke recognition on THETIS (ENSF 519 final project, Group #17)."
+requires-python = ">=3.12"
+dependencies = [
+    "mediapipe>=0.10",
+    "opencv-python-headless>=4.8",
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "scikit-learn>=1.3",
+    "matplotlib>=3.7",
+    "seaborn>=0.12",
+    "tqdm>=4.66",
+    "ipykernel>=6.29",
+    "jupyterlab>=4.0",
+]
+
+# torch/torchvision are installed through a CPU or CUDA extra so the same
+# lockfile works on a laptop and on the TALC GPU machine.  Pick exactly one:
+#   uv sync --extra cpu          # laptop / CI
+#   uv sync --extra cuda         # GPU machine (Tesla T4, CUDA 12.6)
+[project.optional-dependencies]
+cpu = [
+    "torch>=2.1",
+    "torchvision>=0.16",
+]
+cuda = [
+    "torch>=2.1",
+    "torchvision>=0.16",
+]
+
+[tool.uv]
+conflicts = [
+    [
+        { extra = "cpu" },
+        { extra = "cuda" },
+    ],
+]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu126", extra = "cuda" },
+]
+torchvision = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu126", extra = "cuda" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[tool.setuptools.packages.find]
+include = ["FinalProject*"]

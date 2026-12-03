@@ -9,12 +9,13 @@ __pycache__/
 .venv/
 venv/
 env/
-.python-version
 
-# Dataset, cached features, trained weights (never commit)
-data/
-datasets/
-THETIS/
+# Dataset, cached features, trained weights (never commit).
+# Anchored to the repo root with a leading "/" so they do NOT also match the
+# source package FinalProject/data/.
+/data/
+/datasets/
+/THETIS/
 *.mp4
 *.avi
 *.mov
@@ -24,9 +25,9 @@ THETIS/
 *.pth
 *.ckpt
 FinalProject/checkpoints/
-runs/
-outputs/
-logs/
+/runs/
+/outputs/
+/logs/
 
 # OS / editor
 .DS_Store

@@ -22,21 +22,22 @@ all training and evaluation code lives there and imports the model package
 ## Repository layout
 
 ```
-FinalProject/                 model package imported by the notebook
+FinalProject/                 model package imported by the notebooks
 ├── config.py                 paths, class table, split ratios, hyper-parameters
 ├── utils.py                  seeding, logging, JSON/CSV helpers
-├── data/
+├── data/                     dataset manifest, split and input pipelines
 │   ├── thetis.py             scan VIDEO_RGB/ -> clip manifest
 │   ├── splits.py             player-level 70/15/15 split
 │   ├── video_io.py           OpenCV frame decoding (shared by both models)
 │   ├── pose_features.py      MediaPipe -> hip-centred (T, 99) + augmentation
 │   └── video_clips.py        16-frame sampler, resize, rotation, Kinetics norm
-└── checkpoints/              trained weights (git-ignored)
+└── models/                   Model A (BiLSTM), Model B (R(2+1)D-18), baselines
 scripts/prepare_manifest.py   scan dataset + build manifest and split
 scripts/prepare_features.py   cache pose features (and optionally video frames)
 tests/test_data_pipeline.py   CPU-only smoke test (synthetic dataset tree)
 tests/test_features.py        CPU-only smoke test (synthetic arrays, needs numpy)
 Tennis_Stroke_Recognition.ipynb
+pyproject.toml / uv.lock      dependencies and pinned lockfile (uv)
 ```
 
 ## 1. Get the dataset
@@ -62,10 +63,16 @@ tokens such as `p12_bslice_3.avi`; both spellings are accepted.
 
 ## 2. Environment
 
+Dependencies are managed with [uv](https://docs.astral.sh/uv/) (`pyproject.toml`
++ `uv.lock`). Pick the torch build for the machine:
+
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+uv sync --extra cpu     # laptop / CI (CPU-only smoke tests)
+uv sync --extra cuda    # GPU machine (Tesla T4, CUDA 12.6)
 ```
+
+Prefix commands with `uv run` (e.g. `uv run python scripts/prepare_manifest.py`)
+to use the locked environment, or `source .venv/bin/activate` once.
 
 Model B downloads Kinetics-400 weights from `download.pytorch.org` on first
 use, and MediaPipe ships its pose model inside the wheel, so both need network
