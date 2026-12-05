@@ -36,13 +36,19 @@ def uniform_frame_indices(total_frames, num_frames=config.VIDEO.num_frames, span
 def resize_frames(frames, size=config.VIDEO.frame_size):
     """Bilinearly resize a stack of frames to ``size x size`` (pure numpy).
 
+    Each frame is resized on its own and only the two source rows/columns that
+    contribute to a destination pixel are gathered. The float32 copy therefore
+    stays at one ``(size, size, C)`` frame: a single 16 x 480 x 854 clip would
+    otherwise be converted to ~80 MB of float32 *per sample per worker*, which
+    is what made the DataLoader workers die with ``MemoryError`` on a laptop.
+
     args:
-        frames: float array of shape ``(N, H, W, C)``
+        frames: array of shape ``(N, H, W, C)``, uint8 or float
         size: target height and width
     outputs:
-        a float array of shape ``(N, size, size, C)``
+        a float32 array of shape ``(N, size, size, C)``
     """
-    frames = np.asarray(frames, dtype=np.float32)
+    frames = np.asarray(frames)
     num, height, width, channels = frames.shape
 
     def _axis_weights(out_len, in_len):
@@ -57,15 +63,18 @@ def resize_frames(frames, size=config.VIDEO.frame_size):
     row_low, row_high, row_frac = _axis_weights(size, height)
     col_low, col_high, col_frac = _axis_weights(size, width)
 
-    # Interpolate along the width first, then the height.
-    left = frames[:, :, col_low, :]
-    right = frames[:, :, col_high, :]
-    horizontal = left + (right - left) * col_frac[None, None, :, None]
+    # Interpolate along the width first, then the height, one frame at a time.
+    resized = np.empty((num, size, size, channels), dtype=np.float32)
+    for index in range(num):
+        frame = frames[index]
+        left = frame[:, col_low, :].astype(np.float32)
+        right = frame[:, col_high, :].astype(np.float32)
+        horizontal = left + (right - left) * col_frac[None, :, None]
 
-    top = horizontal[:, row_low, :, :]
-    bottom = horizontal[:, row_high, :, :]
-    resized = top + (bottom - top) * row_frac[None, :, None, None]
-    return resized.astype(np.float32)
+        top = horizontal[row_low]
+        bottom = horizontal[row_high]
+        resized[index] = top + (bottom - top) * row_frac[:, None, None]
+    return resized
 
 
 def rotate_frames(frames, degrees):
@@ -194,5 +203,8 @@ def sample_clip(video_path, num_frames=config.VIDEO.num_frames, size=config.VIDE
         indices = uniform_frame_indices(source_frames, num_frames, span=span, offset=offset)
         sampled = frames[indices]
 
-    resized = resize_frames(sampled.astype(np.float32), size=size)
+    # Keep the frames as uint8 while resizing: ``resize_frames`` gathers only the
+    # needed rows/columns per frame, so a worker never holds a float32 copy of a
+    # whole 480p clip.
+    resized = resize_frames(sampled, size=size)
     return VideoClip(frames=np.rint(resized).clip(0, 255).astype(np.uint8), source_frames=source_frames, span=span)

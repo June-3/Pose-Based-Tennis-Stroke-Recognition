@@ -142,20 +142,36 @@ class VideoDataset(Dataset):
         return torch.from_numpy(clip), label
 
 
-def _loaders(dataset_factory, batch_size, num_workers):
-    """Build train/val/test loaders from a ``split -> Dataset`` factory."""
-    worker_kwargs = {"persistent_workers": True, "prefetch_factor": 4} if num_workers > 0 else {}
+def _loaders(dataset_factory, batch_size, num_workers, persistent="all"):
+    """Build train/val/test loaders from a ``split -> Dataset`` factory.
+
+    ``persistent_workers`` and ``prefetch_factor`` are only legal when
+    ``num_workers > 0``.
+
+    ``persistent`` says which splits keep their workers alive:
+
+    * ``"all"`` - every split. Right for pose features: the cache is small, and
+      respawning 4 Windows workers on every epoch costs more than an epoch of
+      GPU work, which shows up as sawtooth utilisation.
+    * ``"train"`` - only the train split. Right for video: three long-lived
+      pools of 8 decoders is what triggered the ``DataLoader worker ...
+      exited unexpectedly`` / ``MemoryError`` crash.
+    """
     loaders = {}
     for name in splits_mod.SPLIT_NAMES:
-        dataset = dataset_factory(name)
+        kwargs = {
+            "num_workers": num_workers,
+            "pin_memory": torch.cuda.is_available(),
+            "drop_last": False,
+        }
+        if num_workers > 0:
+            kwargs["prefetch_factor"] = 2
+            kwargs["persistent_workers"] = (name == "train") if persistent == "train" else True
         loaders[name] = DataLoader(
-            dataset,
+            dataset_factory(name),
             batch_size=batch_size,
             shuffle=(name == "train"),
-            num_workers=num_workers,
-            pin_memory=torch.cuda.is_available(),
-            drop_last=False,
-            **worker_kwargs,
+            **kwargs,
         )
     return loaders
 
@@ -203,7 +219,7 @@ def get_pose_loaders(
             preload=preload,
         )
 
-    return _loaders(factory, batch_size, num_workers)
+    return _loaders(factory, batch_size, num_workers, persistent="all")
 
 
 def get_video_loaders(
@@ -241,4 +257,4 @@ def get_video_loaders(
             seed=seed,
         )
 
-    return _loaders(factory, batch_size, num_workers)
+    return _loaders(factory, batch_size, num_workers, persistent="train")
