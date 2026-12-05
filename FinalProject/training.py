@@ -11,6 +11,7 @@ with a lower ``lr`` and the unfrozen parameters.
 """
 
 import copy
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -127,3 +128,51 @@ def train_model(
 
     model.load_state_dict(best_state)
     return model, history
+
+
+def checkpoint_path(name, directory=None):
+    """Return the canonical checkpoint path for ``name``.
+
+    Defaults to ``FinalProject/checkpoints/<name>.pt`` (git-ignored).
+    """
+    base = Path(directory) if directory is not None else config.CHECKPOINT_DIR
+    return base / f"{name}.pt"
+
+
+def save_checkpoint(model, path, *, metadata=None, log=print):
+    """Save ``model.state_dict()`` next to a JSON sidecar describing the run.
+
+    Only the weights are written -- not the optimiser state -- so Model B's file
+    stays around 125 MB instead of ~375 MB.  The sidecar merges
+    :data:`FinalProject.config.RUN_METADATA` (seed, class order, split ratios)
+    with ``metadata`` (epochs, validation score, test metrics) and the weight
+    count, so a checkpoint found on disk can always be matched to a run.
+    """
+    from FinalProject.utils import write_json
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    state = model.state_dict()
+    torch.save(state, path)
+
+    sidecar = dict(config.RUN_METADATA)
+    sidecar.update(metadata or {})
+    sidecar.update(
+        {
+            "checkpoint": path.name,
+            "num_parameters": int(sum(tensor.numel() for tensor in state.values())),
+            "torch_version": torch.__version__,
+        }
+    )
+    write_json(sidecar, path.with_suffix(".json"))
+    log(f"saved checkpoint {path} ({path.stat().st_size / 1024**2:.1f} MB)")
+    return path
+
+
+def load_checkpoint(model, path, *, device="cpu", log=print):
+    """Load weights written by :func:`save_checkpoint` back into ``model``."""
+    state = torch.load(path, map_location=device)
+    model.load_state_dict(state)
+    model.to(device)
+    log(f"loaded checkpoint {path}")
+    return model

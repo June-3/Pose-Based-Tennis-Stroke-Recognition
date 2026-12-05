@@ -74,6 +74,35 @@ def test_early_stopping_triggers() -> None:
     assert len(history) < 50, "early stopping should end the run before all epochs"
 
 
+def test_checkpoint_round_trip() -> None:
+    if not HAVE_TORCH:
+        print("SKIP: torch not installed")
+        return
+    import json
+    import tempfile
+
+    from FinalProject import config, training
+
+    torch.manual_seed(0)
+    model = _Tiny()
+    with tempfile.TemporaryDirectory() as tmp:
+        path = training.checkpoint_path("tiny", tmp)
+        training.save_checkpoint(model, path, metadata={"reason": "test"}, log=lambda *a: None)
+        assert path.exists(), "checkpoint file should exist"
+        sidecar = path.with_suffix(".json")
+        assert sidecar.exists(), "JSON sidecar should exist"
+        info = json.loads(sidecar.read_text(encoding="utf-8"))
+        assert info["reason"] == "test"
+        assert info["checkpoint"] == path.name
+        assert info["num_parameters"] > 0
+        assert info["class_names"] == list(config.CLASS_NAMES)
+
+        restored = training.load_checkpoint(_Tiny(), path, log=lambda *a: None)
+
+    for before, after in zip(model.state_dict().values(), restored.state_dict().values()):
+        assert torch.equal(before, after), "loaded weights should match the saved ones"
+
+
 def _run_all() -> int:
     if not HAVE_TORCH:
         print("SKIP: torch not installed")

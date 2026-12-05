@@ -32,10 +32,12 @@ FinalProject/                 model package imported by the notebooks
 │   ├── video_io.py           OpenCV frame decoding (shared by both models)
 │   ├── pose_features.py      MediaPipe -> hip-centred (T, 99) + augmentation
 │   └── video_clips.py        16-frame sampler, resize, rotation, Kinetics norm
-└── models/                   Model A (BiLSTM), Model B (R(2+1)D-18), baselines
+├── models/                   Model A (BiLSTM), Model B (R(2+1)D-18), baselines
+└── checkpoints/              saved weights from run_experiments.py (git-ignored)
 scripts/prepare_manifest.py   scan dataset + build manifest and split
 scripts/prepare_features.py   cache pose features (and optionally video frames)
 tests/test_*.py               CPU smoke tests (synthetic data; skip on missing deps)
+tests/run_all.py              run every test suite without pytest
 00_data / 01_model_a / 02_model_b / 03_evaluation .ipynb   stage-by-stage walkthrough
 pyproject.toml / uv.lock      dependencies and pinned lockfile (uv)
 ```
@@ -67,6 +69,7 @@ Dependencies are managed with [uv](https://docs.astral.sh/uv/) (`pyproject.toml`
 + `uv.lock`). Pick the torch build for the machine:
 
 ```bash
+uv venv --python 3.12 --managed-python   #initialize repository with required python version
 uv sync --extra cpu     # laptop / CI (CPU-only smoke tests)
 uv sync --extra cuda    # GPU machine (Tesla T4, CUDA 12.6)
 ```
@@ -74,9 +77,12 @@ uv sync --extra cuda    # GPU machine (Tesla T4, CUDA 12.6)
 Prefix commands with `uv run` (e.g. `uv run python scripts/prepare_manifest.py`)
 to use the locked environment, or `source .venv/bin/activate` once.
 
-Model B downloads Kinetics-400 weights from `download.pytorch.org` on first
-use, and MediaPipe ships its pose model inside the wheel, so both need network
-access once (or a pre-populated `torch` cache).
+Python 3.12 is required (pinned in `.python-version`; `uv sync` installs it
+automatically). Model B downloads the Kinetics-400 weights from
+`download.pytorch.org` on first use, and MediaPipe Pose Landmarker downloads its
+`pose_landmarker_lite.task` asset into `data/mediapipe/` unless it is already
+there, so both need network access once (or pre-populated `torch` and
+`data/mediapipe` caches).
 
 ## 3. Build the manifest and split (cheap, seconds)
 
@@ -108,8 +114,13 @@ worth it when the footage sits on slow storage.
 ## 5. Smoke tests (no dataset, no GPU)
 
 ```bash
-uv run python -m pytest tests -q        # or run any tests/test_*.py directly
+uv run python tests/run_all.py           # every suite, no pytest required
+uv run python tests/test_features.py     # or a single suite on its own
 ```
+
+`run_all.py` spawns each `tests/test_*.py` in turn and prints one PASS / SKIP /
+FAIL line per suite. Pytest is optional: `uv add --dev pytest` if you prefer
+`uv run python -m pytest tests -q`.
 
 Every suite runs on fabricated/synthetic data (no THETIS download), and each
 one skips cleanly when an optional dependency (torch, sklearn, mediapipe) is
@@ -135,8 +146,11 @@ uv run python scripts/run_experiments.py                            # random, fo
 `run_experiments.py` trains all models, scores them identically through
 `FinalProject.evaluate` on the held-out test split, and writes
 `results/results.json` (accuracy, macro-F1, per-class, latency) plus one
-confusion matrix per model under `outputs/`. Use `--models pose` (etc.) to run a
-subset. The same flow can be run stage-by-stage in the notebooks
+confusion matrix per model under `outputs/`. Model A and Model B weights are
+saved to `FinalProject/checkpoints/` (`pose_bilstm.pt`, `r2plus1d18.pt`) together
+with a small `.json` sidecar holding the seed, class order and test metrics; the
+directory is git-ignored, so pass `--no-checkpoints` if you do not want the files
+written. Use `--models pose` (etc.) to run a subset. The same flow can be run stage-by-stage in the notebooks
 [`00_data`](00_data.ipynb) → [`01_model_a`](01_model_a.ipynb) →
 [`02_model_b`](02_model_b.ipynb) → [`03_evaluation`](03_evaluation.ipynb).
 

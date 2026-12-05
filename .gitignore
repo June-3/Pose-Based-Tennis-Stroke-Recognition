@@ -25,6 +25,7 @@ env/
 *.pth
 *.ckpt
 FinalProject/checkpoints/
+/results/
 /runs/
 /outputs/
 /logs/

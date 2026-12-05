@@ -12,9 +12,13 @@ test split, and writes:
 
     results/results.json       accuracy / macro-F1 / per-class / latency per model
     outputs/confusion_<name>.png   one confusion matrix per model
+    FinalProject/checkpoints/pose_bilstm.pt, r2plus1d18.pt
+                               trained weights + a .json sidecar per model
 
 Pick a subset with ``--models random,forest,pose,video`` (default: all).  Model A
-and the forest need the pose cache; Model B decodes video on the fly.
+and the forest need the pose cache; Model B decodes video on the fly.  Weights
+are saved with ``--checkpoints DIR`` (default ``FinalProject/checkpoints``); pass
+``--no-checkpoints`` to skip writing them.
 """
 
 from __future__ import annotations
@@ -74,7 +78,7 @@ def run_forest(records, assignment, cache_root, **_):
     return evaluate.classification_metrics(y_test, y_pred), None
 
 
-def run_pose(records, assignment, cache_root, device, num_workers, **_):
+def run_pose(records, assignment, cache_root, device, num_workers, checkpoint_dir, **_):
     from FinalProject import training
     from FinalProject.models import bilstm
 
@@ -97,10 +101,25 @@ def run_pose(records, assignment, cache_root, device, num_workers, **_):
     example, _ = next(iter(loaders["test"]))
     metrics["latency_ms_per_clip"] = evaluate.inference_latency(model, example, device=device)
     metrics["epochs_trained"] = len(history)
+
+    if checkpoint_dir:
+        training.save_checkpoint(
+            model,
+            training.checkpoint_path("pose_bilstm", checkpoint_dir),
+            metadata={
+                "model": "PoseBiLSTM",
+                "epochs_trained": len(history),
+                "best_val_macro_f1": max(row["val_macro_f1"] for row in history),
+                "test_accuracy": metrics["accuracy"],
+                "test_macro_f1": metrics["macro_f1"],
+                "device": device,
+            },
+            log=LOGGER.info,
+        )
     return metrics, history
 
 
-def run_video(records, assignment, root, device, num_workers, **_):
+def run_video(records, assignment, root, device, num_workers, checkpoint_dir, **_):
     from FinalProject import training
     from FinalProject.models import r2plus1d
 
@@ -127,6 +146,22 @@ def run_video(records, assignment, root, device, num_workers, **_):
     example, _ = next(iter(loaders["test"]))
     metrics["latency_ms_per_clip"] = evaluate.inference_latency(model, example, device=device)
     metrics["epochs_trained"] = len(hist1) + len(hist2)
+
+    if checkpoint_dir:
+        training.save_checkpoint(
+            model,
+            training.checkpoint_path("r2plus1d18", checkpoint_dir),
+            metadata={
+                "model": "R(2+1)D-18",
+                "head_epochs": len(hist1),
+                "finetune_epochs": len(hist2),
+                "best_val_macro_f1": max(row["val_macro_f1"] for row in hist1 + hist2),
+                "test_accuracy": metrics["accuracy"],
+                "test_macro_f1": metrics["macro_f1"],
+                "device": device,
+            },
+            log=LOGGER.info,
+        )
     return metrics, {"head": hist1, "finetune": hist2}
 
 
@@ -143,6 +178,18 @@ def build_parser():
     parser.add_argument("--results", default=str(PROJECT_ROOT / "results" / "results.json"))
     parser.add_argument("--device", default="auto")
     parser.add_argument("--num-workers", type=int, default=2)
+    parser.add_argument(
+        "--checkpoints",
+        default=str(config.CHECKPOINT_DIR),
+        help="directory for the saved .pt weights (default: FinalProject/checkpoints)",
+    )
+    parser.add_argument(
+        "--no-checkpoints",
+        dest="checkpoints",
+        action="store_const",
+        const=None,
+        help="do not write any weights",
+    )
     return parser
 
 
@@ -158,6 +205,7 @@ def main(argv=None):
     shared = dict(
         records=records, assignment=assignment, cache_root=args.cache_root,
         root=args.root, device=device, num_workers=args.num_workers,
+        checkpoint_dir=args.checkpoints,
     )
 
     results = {}
