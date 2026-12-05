@@ -39,7 +39,7 @@ def records_for_split(records, assignment, split):
     return [record for record in records if record.player in players]
 
 
-def pose_example(record, cache_root=config.CACHE_DIR, seq_len=config.POSE.seq_len, augment=None, rng=None):
+def pose_example(record, cache_root=config.CACHE_DIR, seq_len=config.POSE.seq_len, augment=None, rng=None, features=None):
     """Build one Model A training example from a cached pose sequence.
 
     args:
@@ -48,12 +48,14 @@ def pose_example(record, cache_root=config.CACHE_DIR, seq_len=config.POSE.seq_le
         seq_len: fixed sequence length the model expects
         augment: an ``AugmentConfig`` to apply (train only), or ``None``
         rng: a ``numpy.random.Generator`` for the augmentation
+        features: already-loaded ``(T, 99)`` array to reuse (skips the ``npz``
+            read); pass this when the dataset keeps the cache in memory
     outputs:
         ``(features, label)`` where ``features`` is ``(seq_len, 99)`` float32 and
         ``label`` is an int in ``0..11``
     """
-    sequence = pose_features.load_sequence(pose_features.cache_path(record.clip_id, cache_root))
-    features = sequence.features
+    if features is None:
+        features = pose_features.load_sequence(pose_features.cache_path(record.clip_id, cache_root)).features
     if augment is not None:
         features = pose_features.augment_sequence(features, rng if rng is not None else np.random.default_rng(), augment)
     fixed = pose_features.resample_sequence(features, seq_len)
@@ -92,18 +94,32 @@ def video_example(record, root=config.THETIS_ROOT, num_frames=config.VIDEO.num_f
 class PoseDataset(Dataset):
     """Model A dataset: cached pose sequences resampled to a fixed length."""
 
-    def __init__(self, records, cache_root=config.CACHE_DIR, seq_len=config.POSE.seq_len, augment=None, seed=config.SEED):
+    def __init__(self, records, cache_root=config.CACHE_DIR, seq_len=config.POSE.seq_len, augment=None, seed=config.SEED, preload=False):
         self.records = list(records)
         self.cache_root = cache_root
         self.seq_len = seq_len
         self.augment = augment
         self._rng = np.random.default_rng(seed)
+        # The whole pose cache for one split is only ~40-90 MB of float32, so
+        # keeping it in RAM removes the per-sample npz decompress (and the
+        # DataLoader worker round-trip) that otherwise leaves the GPU idle.
+        self._features = (
+            [
+                pose_features.load_sequence(pose_features.cache_path(record.clip_id, cache_root)).features
+                for record in self.records
+            ]
+            if preload
+            else None
+        )
 
     def __len__(self):
         return len(self.records)
 
     def __getitem__(self, index):
-        features, label = pose_example(self.records[index], self.cache_root, self.seq_len, self.augment, self._rng)
+        cached = self._features[index] if self._features is not None else None
+        features, label = pose_example(
+            self.records[index], self.cache_root, self.seq_len, self.augment, self._rng, features=cached
+        )
         return torch.from_numpy(features), label
 
 
@@ -128,6 +144,7 @@ class VideoDataset(Dataset):
 
 def _loaders(dataset_factory, batch_size, num_workers):
     """Build train/val/test loaders from a ``split -> Dataset`` factory."""
+    worker_kwargs = {"persistent_workers": True, "prefetch_factor": 4} if num_workers > 0 else {}
     loaders = {}
     for name in splits_mod.SPLIT_NAMES:
         dataset = dataset_factory(name)
@@ -136,7 +153,9 @@ def _loaders(dataset_factory, batch_size, num_workers):
             batch_size=batch_size,
             shuffle=(name == "train"),
             num_workers=num_workers,
+            pin_memory=torch.cuda.is_available(),
             drop_last=False,
+            **worker_kwargs,
         )
     return loaders
 
@@ -155,6 +174,7 @@ def get_pose_loaders(
     augment=config.AUGMENT,
     num_workers=0,
     seed=config.SEED,
+    preload=False,
 ):
     """Build the Model A ``{train, val, test}`` DataLoaders.
 
@@ -166,6 +186,7 @@ def get_pose_loaders(
         augment: augmentation for the train split (``None`` disables it)
         num_workers: DataLoader worker processes
         seed: base seed for augmentation
+        preload: read every cached sequence into RAM when the dataset is built
     outputs:
         a dict mapping each split name to a ``DataLoader`` of
         ``((batch, seq_len, 99) float, (batch,) long)`` batches
@@ -179,6 +200,7 @@ def get_pose_loaders(
             seq_len=config.POSE.seq_len,
             augment=augment if name == "train" else None,
             seed=seed,
+            preload=preload,
         )
 
     return _loaders(factory, batch_size, num_workers)

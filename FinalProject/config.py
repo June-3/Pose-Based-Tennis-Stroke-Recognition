@@ -192,8 +192,8 @@ class PoseTrainConfig:
     learning_rate: float = 1e-3
     weight_decay: float = 1e-4
     batch_size: int = 32
-    max_epochs: int = 60
-    patience: int = 10
+    max_epochs: int = 120
+    patience: int = 25
 
 
 @dataclass(frozen=True)

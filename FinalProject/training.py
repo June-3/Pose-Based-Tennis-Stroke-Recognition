@@ -81,7 +81,7 @@ def train_model(
     )
 
     maximise = monitor == "macro_f1"
-    best_score = -np.inf if maximise else np.inf
+    best_score = -np.inf
     best_state = copy.deepcopy(model.state_dict())
     best_epoch = 0
     bad_epochs = 0
@@ -90,7 +90,10 @@ def train_model(
     for epoch in range(1, epochs + 1):
         model.train()
         total = 0
-        loss_sum = 0.0
+        # Keep the running loss on the GPU and read it once per epoch: calling
+        # ``loss.item()`` every batch forces a device sync that leaves the GPU
+        # idle between batches (visible as a sawtooth in nvidia-smi).
+        loss_total = torch.zeros((), device=device)
         for x, y in train_loader:
             y = _as_labels(y, device)
             optimizer.zero_grad()
@@ -100,9 +103,9 @@ def train_model(
             if grad_clip is not None:
                 nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
             optimizer.step()
-            loss_sum += loss.item() * len(y)
+            loss_total += loss.detach() * len(y)
             total += len(y)
-        train_loss = loss_sum / max(total, 1)
+        train_loss = (loss_total / max(total, 1)).item()
 
         y_true, y_pred, _ = evaluate.predict_torch(model, val_loader, device)
         val_loss = _mean_loss(model, val_loader, criterion, device)
@@ -114,7 +117,7 @@ def train_model(
         log(f"epoch {epoch:>3} | train_loss {train_loss:.4f} | val_loss {val_loss:.4f} | val_acc {val_acc:.3f} | val_f1 {val_f1:.3f}")
 
         score = val_f1 if maximise else -val_loss
-        improved = score > best_score if maximise else score > best_score
+        improved = score > best_score
         if improved:
             best_score = score
             best_state = copy.deepcopy(model.state_dict())

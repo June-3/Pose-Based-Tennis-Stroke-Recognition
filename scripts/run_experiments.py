@@ -82,7 +82,7 @@ def run_pose(records, assignment, cache_root, device, num_workers, checkpoint_di
     from FinalProject import training
     from FinalProject.models import bilstm
 
-    loaders = datasets.get_pose_loaders(cache_root=cache_root, num_workers=num_workers)
+    loaders = datasets.get_pose_loaders(cache_root=cache_root, num_workers=num_workers, preload=True)
     model = bilstm.PoseBiLSTM()
     model, history = training.train_model(
         model,

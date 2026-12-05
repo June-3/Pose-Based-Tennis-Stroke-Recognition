@@ -87,7 +87,7 @@ there, so both need network access once (or pre-populated `torch` and
 ## 3. Build the manifest and split (cheap, seconds)
 
 ```bash
-python scripts/prepare_manifest.py --root data/THETIS
+uv run python scripts/prepare_manifest.py --root data/THETIS
 ```
 
 Outputs `data/manifest.csv` and `data/splits/player_split_seed42.json`, and
@@ -98,7 +98,7 @@ class-balanced so all 12 classes are present in train, val and test.
 ## 4. Cache pose features (one pass over the dataset, minutes to ~1 h)
 
 ```bash
-python scripts/prepare_features.py --kind pose --workers 4
+uv run python scripts/prepare_features.py --kind pose --workers 4
 ```
 
 Writes one `data/cache/pose/<clip_id>.npz` per clip holding the hip-centred,
