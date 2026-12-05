@@ -123,6 +123,7 @@ def run_video(records, assignment, root, device, num_workers, checkpoint_dir, **
     from FinalProject import training
     from FinalProject.models import r2plus1d
 
+    torch.backends.cudnn.benchmark = True  # fixed 16x112x112 clips: faster kernels
     loaders = datasets.get_video_loaders(root=root, num_workers=num_workers)
     model = r2plus1d.build_r2plus1d(pretrained=True, freeze_backbone=True)
 

@@ -200,7 +200,7 @@ class PoseTrainConfig:
 class VideoTrainConfig:
     """Two-stage fine-tuning recipe for R(2+1)D-18 (Model B)."""
 
-    batch_size: int = 8
+    batch_size: int = 16
     head_epochs: int = 8
     head_learning_rate: float = 1e-3
     finetune_epochs: int = 12

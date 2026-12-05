@@ -140,7 +140,7 @@ Run on the GPU machine (single Tesla T4, 8 GB) after steps 1–4:
 
 ```bash
 uv run python scripts/check_data.py --root data/THETIS --workers 4   # optional: data-quality audit
-uv run python scripts/run_experiments.py                            # random, forest, Model A, Model B
+uv run python scripts/run_experiments.py --num-workers 8             # random, forest, Model A, Model B
 ```
 
 `run_experiments.py` trains all models, scores them identically through
@@ -150,7 +150,10 @@ confusion matrix per model under `outputs/`. Model A and Model B weights are
 saved to `FinalProject/checkpoints/` (`pose_bilstm.pt`, `r2plus1d18.pt`) together
 with a small `.json` sidecar holding the seed, class order and test metrics; the
 directory is git-ignored, so pass `--no-checkpoints` if you do not want the files
-written. Use `--models pose` (etc.) to run a subset. The same flow can be run stage-by-stage in the notebooks
+written. Use `--models pose` (etc.) to run a subset. Model B decodes only the 16
+sampled frames of each clip (seek, not the whole video), so `--num-workers`
+should be close to the number of CPU cores (8 is a good start); the notebook
+uses the same setting with `VIDEO_TRAIN.batch_size = 16`. The same flow can be run stage-by-stage in the notebooks
 [`00_data`](00_data.ipynb) → [`01_model_a`](01_model_a.ipynb) →
 [`02_model_b`](02_model_b.ipynb) → [`03_evaluation`](03_evaluation.ipynb).
 

@@ -32,7 +32,7 @@ def _mean_loss(model, loader, criterion, device):
     with torch.no_grad():
         for x, y in loader:
             y = _as_labels(y, device)
-            logits = model(x.to(device))
+            logits = model(x.to(device, non_blocking=True))
             loss_sum += criterion(logits, y).item() * len(y)
             total += len(y)
     return loss_sum / max(total, 1)
@@ -97,7 +97,7 @@ def train_model(
         for x, y in train_loader:
             y = _as_labels(y, device)
             optimizer.zero_grad()
-            logits = model(x.to(device))
+            logits = model(x.to(device, non_blocking=True))
             loss = criterion(logits, y)
             loss.backward()
             if grad_clip is not None:

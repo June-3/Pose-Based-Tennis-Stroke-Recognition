@@ -165,7 +165,11 @@ def load_clip(path):
 
 
 def sample_clip(video_path, num_frames=config.VIDEO.num_frames, size=config.VIDEO.frame_size, span=1.0, offset=0.0):
-    """Decode a video and return a resized :class:`VideoClip` (needs OpenCV).
+    """Decode the sampled frames of a video and return a resized :class:`VideoClip`.
+
+    Only the ``num_frames`` indices that survive sampling are decoded (the
+    decoder seeks to each one); the whole clip is decoded only when the container
+    does not report a usable frame count.
 
     args:
         video_path: path to an ``.avi`` clip
@@ -178,9 +182,17 @@ def sample_clip(video_path, num_frames=config.VIDEO.num_frames, size=config.VIDE
     """
     from FinalProject.data import video_io
 
-    frames = video_io.read_frames(video_path)  # (T, H, W, 3) uint8, RGB
-    source_frames = len(frames)
-    indices = uniform_frame_indices(source_frames, num_frames, span=span, offset=offset)
-    sampled = frames[indices].astype(np.float32)
-    resized = resize_frames(sampled, size=size)
+    total = video_io.frame_count(video_path)
+    if total > 0:
+        source_frames = total
+        indices = uniform_frame_indices(source_frames, num_frames, span=span, offset=offset)
+        sampled = video_io.read_frames(video_path, indices)  # (num_frames, H, W, 3)
+    else:
+        # Unknown frame count: one sequential decode, then index into it.
+        frames = video_io.read_frames(video_path)
+        source_frames = len(frames)
+        indices = uniform_frame_indices(source_frames, num_frames, span=span, offset=offset)
+        sampled = frames[indices]
+
+    resized = resize_frames(sampled.astype(np.float32), size=size)
     return VideoClip(frames=np.rint(resized).clip(0, 255).astype(np.uint8), source_frames=source_frames, span=span)
