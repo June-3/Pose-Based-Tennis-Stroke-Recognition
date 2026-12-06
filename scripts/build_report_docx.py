@@ -1,11 +1,6 @@
-"""Convert ``report/report.html`` into an editable Word document, ``report/report.docx``.
+"""Converts report/report.html into report/report.docx.
 
     uv run --with python-docx --with beautifulsoup4 python scripts/build_report_docx.py
-
-Keeps the paper layout of the HTML/PDF version: US Letter, 10 pt Times New
-Roman, single-spaced, a one-column title block, two-column body, a full-width
-Fig. 1, booktabs-style Table I, and back matter starting on a new page.  The
-Word file is then the copy to edit; export it with File > Save as PDF.
 """
 
 from __future__ import annotations
@@ -18,10 +13,10 @@ from bs4 import BeautifulSoup, NavigableString, Tag
 from docx import Document
 from docx.enum.section import WD_SECTION
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_COLOR_INDEX
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_COLOR_INDEX
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Inches, Pt, RGBColor
+from docx.shared import Inches, Pt
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 HTML = PROJECT_ROOT / "report" / "report.html"
@@ -33,8 +28,6 @@ COLUMN_GAP_TWIPS = 317  # 0.22 in, as in the HTML
 TEXT_WIDTH_IN = 8.5 - 2 * 0.65
 COLUMN_WIDTH_IN = (TEXT_WIDTH_IN - 0.22) / 2
 
-
-# --------------------------------------------------------------------------- layout helpers
 
 def set_columns(section, count):
     """Set the number of text columns of a section (Word ``w:cols``)."""
@@ -149,8 +142,6 @@ def set_borders(cell, edges):
     tc_pr.append(borders)
 
 
-# --------------------------------------------------------------------------- block converters
-
 def heading2(doc, text):
     p = paragraph(doc, align=WD_ALIGN_PARAGRAPH.CENTER, indent=False, before=7, after=3, keep_next=True)
     add_text(p, text, small_caps=True)
@@ -260,8 +251,6 @@ def convert_children(doc, container):
         elif "cols" in classes:
             convert_children(doc, el)
 
-
-# --------------------------------------------------------------------------- main
 
 def main():
     soup = BeautifulSoup(HTML.read_text(encoding="utf-8"), "html.parser")

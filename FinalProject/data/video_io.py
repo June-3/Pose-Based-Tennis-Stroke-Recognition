@@ -1,10 +1,4 @@
-"""Single OpenCV-backed video decoder shared by both models.
-
-Model A (pose extraction) and Model B (16-frame sampling) both need raw RGB
-frames, so the decode lives in one place.  OpenCV is imported lazily and frames
-are converted from its native BGR to RGB, which is what MediaPipe and the
-Kinetics normalisation expect.
-"""
+"""Reads a video with OpenCV and returns its frames as RGB."""
 
 import numpy as np
 
@@ -19,7 +13,7 @@ def read_frames(video_path):
     raises:
         RuntimeError: if the file cannot be opened or holds no frames
     """
-    import cv2  # lazy: OpenCV is only needed on the machine that decodes video
+    import cv2
 
     capture = cv2.VideoCapture(str(video_path))
     if not capture.isOpened():

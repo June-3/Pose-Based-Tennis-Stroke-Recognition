@@ -1,17 +1,4 @@
-"""Baselines for StrokeSense: random guessing and a Random Forest.
-
-Two reference points the deep models must beat (evaluation plan):
-
-* **Random guessing** -- 1/12 = 8.3% accuracy, the floor any classifier must clear.
-* **Random Forest on pose summary statistics** -- a classical model that throws
-  away the temporal order and feeds hand-crafted per-feature statistics to a
-  forest.  If the BiLSTM cannot beat this, the sequence modelling is not adding
-  anything.
-
-:func:`summary_features` and :func:`build_pose_dataset` are pure numpy and
-unit-tested; scikit-learn is imported lazily in :func:`make_random_forest` so
-this module (and the random baseline) work without it.
-"""
+"""Baselines: random guessing and a Random Forest on pose summary statistics."""
 
 import numpy as np
 
@@ -21,9 +8,8 @@ from FinalProject import config
 def summary_features(sequence):
     """Collapse a variable-length pose sequence into a fixed summary vector.
 
-    The temporal order is deliberately discarded: for each of the 99 landmark
-    features we keep its mean, std, min, max and mean absolute frame-to-frame
-    velocity.  This is what makes the Random Forest a *non-temporal* baseline.
+    Ignores the order of frames: for each of the 99 features we keep the mean,
+    std, min, max and mean absolute frame-to-frame change.
 
     args:
         sequence: float array of shape ``(T, 99)``
@@ -39,7 +25,7 @@ def summary_features(sequence):
     return np.concatenate([mean, std, minimum, maximum, velocity]).astype(np.float32)
 
 
-#: Width of the vector returned by :func:`summary_features`.
+# Width of the vector returned by :func:`summary_features`.
 SUMMARY_DIM = config.POSE.feature_dim * 5
 
 

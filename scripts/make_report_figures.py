@@ -1,14 +1,9 @@
-"""Regenerate every figure in the written report from saved results.
+"""Makes the report figures from the saved results (no training).
 
     uv run python scripts/make_report_figures.py
 
-Reads only artefacts written by the experiments (no training):
-
-    outputs/history_pose.json, history_pose_base.json, history_video.json
-    results/results.json, results/ablation/summary.json
-
-and writes print-ready PNGs (300 dpi, sized for a two-column paper) to
-``report/figures/``.
+Reads outputs/history_*.json, results/results.json and
+results/ablation/summary.json, and writes PNGs to report/figures/.
 """
 
 from __future__ import annotations
@@ -32,11 +27,11 @@ from FinalProject.utils import ensure_dir, read_json  # noqa: E402
 FIG_DIR = PROJECT_ROOT / "report" / "figures"
 COLUMN_IN = 3.45  # IEEE single-column width (inches)
 
-#: Validated categorical slots (dataviz reference palette, light mode).
+# Figure colours
 BLUE, ORANGE = "#257de0", "#f47230"
 TEXT, MUTED, GRID = "#191919", "#666666", "#e3e3e3"
 
-#: Short class labels for the confusion-matrix axes.
+# Short class labels for the confusion-matrix axes.
 SHORT = {
     "backhand": "BH", "backhand2hands": "BH2", "backhand_slice": "BH-sl", "backhand_volley": "BH-vo",
     "flat_service": "Sv-flat", "forehand_flat": "FH-flat", "forehand_openstands": "FH-open",

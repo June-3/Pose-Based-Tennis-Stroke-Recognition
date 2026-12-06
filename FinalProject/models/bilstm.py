@@ -1,10 +1,4 @@
-"""Model A: a 2-layer bidirectional LSTM over pose sequences.
-
-Input is a ``(batch, seq_len, 99)`` sequence of hip-normalised landmarks; the
-final hidden state of both directions is concatenated and passed through a
-dropout + linear head to 12 class logits.  Trained from scratch (no pretraining)
-with the recipe in ``config.POSE_TRAIN``.
-"""
+"""Model A: 2-layer bidirectional LSTM over pose sequences, trained from scratch."""
 
 import torch
 from torch import nn

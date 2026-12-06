@@ -1,11 +1,7 @@
-"""Player-level train/val/test split for THETIS (shared by Model A and Model B).
+"""Player-level train/val/test split shared by both models.
 
-The split is made over *players*, not clips, so that no subject ever appears in
-two splits (a flat vs. slice forehand from the same person would otherwise leak
-style information).  Players are shuffled with a fixed seed and then assigned
-greedily to whichever split is furthest below its clip-count target, which keeps
-the 70/15/15 ratio and every class present in all three splits.  Only the
-standard library is used so this runs on a CPU-only machine without numpy.
+No player appears in more than one split. Players are shuffled with a fixed
+seed and assigned to keep roughly a 70/15/15 split of the clips.
 """
 
 import json
@@ -15,7 +11,6 @@ from pathlib import Path
 
 from FinalProject import config
 
-#: Canonical split order used everywhere (reports, coverage, serialisation).
 SPLIT_NAMES = ("train", "val", "test")
 
 

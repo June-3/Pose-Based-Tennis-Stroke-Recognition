@@ -1,13 +1,8 @@
-"""Cache MediaPipe pose features (and optionally sampled video frames) for THETIS.
+"""Extracts and caches MediaPipe pose features for every clip.
 
-Run this on the GPU machine after ``scripts/prepare_manifest.py``:
+    uv run python scripts/prepare_features.py --kind pose --workers 4
 
-    python scripts/prepare_manifest.py --root data/THETIS
-    python scripts/prepare_features.py --kind pose --workers 4
-
-The pose cache is what Model A trains on. Video frames are decoded on the fly
-during Model B training (16 frames per clip is cheap to seek), so the video
-cache is optional and only useful when the files live on slow storage.
+Model B decodes video during training, so the video cache is optional.
 """
 
 from __future__ import annotations
@@ -181,9 +176,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not records:
         raise SystemExit("No clips matched the filters - check --root / --split")
 
-    # ClipRecord.rel_path is relative to the THETIS root (it already contains
-    # VIDEO_RGB/), so normalise --root whether the user passed the dataset root
-    # or the VIDEO_RGB directory itself.
+    # Works whether --root is the dataset folder or VIDEO_RGB itself.
     dataset_root = str(resolve_rgb_root(args.root).parent)
 
     kinds = ["pose", "video"] if args.kind == "both" else [args.kind]

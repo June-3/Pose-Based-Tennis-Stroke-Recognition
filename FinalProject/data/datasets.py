@@ -1,20 +1,7 @@
-"""Serve cached features to the models as batched PyTorch DataLoaders.
+"""PyTorch datasets and DataLoaders for Model A (pose) and Model B (video).
 
-This is the hand-off point between the data pipeline and the models.  The
-manifest, player split and per-clip feature cache are turned into one
-``DataLoader`` per split that yields ready-to-train tensors:
-
-* Model A (pose)  -> ``(batch, seq_len, 99)`` float, ``(batch,)`` long labels.
-* Model B (video) -> ``(batch, 3, num_frames, H, W)`` float, ``(batch,)`` long.
-
-A model author only has to satisfy the matching ``forward``:
-``model(x) -> (batch, 12)`` logits.  Augmentation is applied on the train split
-only (never a horizontal flip, which would turn a forehand into a backhand).
-
-``records_for_split``, :func:`pose_example` and :func:`video_example` are plain
-functions (numpy only, no torch) so the serving logic is unit-testable; the
-``Dataset`` classes are thin torch wrappers around them.  This module imports
-torch at the top, so it is only loaded when you actually train.
+Pose batches are (batch, 64, 99) and video batches are (batch, 3, 16, 112, 112).
+Augmentation is only applied to the train split.
 """
 
 import numpy as np

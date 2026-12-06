@@ -1,17 +1,7 @@
-"""One-command data preparation for the GPU machine.
+"""Scans THETIS, writes data/manifest.csv and the player split
+(data/splits/player_split_seed42.json).
 
-    python scripts/prepare_manifest.py --root data/THETIS
-
-Steps
------
-1. Scan ``data/THETIS/VIDEO_RGB/<class>/p<id>_<action>_<seq>.avi``.
-2. Write ``data/manifest.csv`` (relative paths + player + class).
-3. Build the player-level 70/15/15 split into
-   ``data/splits/player_split_seed42.json``.
-4. Print a summary table and any dataset warnings.
-
-Nothing is trained here and no video is decoded, so the command is cheap
-(seconds) and can run before the long feature extraction.
+    uv run python scripts/prepare_manifest.py --root data/THETIS
 """
 
 from __future__ import annotations

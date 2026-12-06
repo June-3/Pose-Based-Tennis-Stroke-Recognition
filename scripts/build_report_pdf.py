@@ -1,9 +1,6 @@
-"""Print ``report/report.html`` to ``report/report.pdf`` with headless Edge/Chrome.
+"""Prints report/report.html to report/report.pdf using headless Edge or Chrome.
 
-    uv run python scripts/build_report_pdf.py
-
-Also reports the page count and the page on which the uncounted back matter
-(Response to Feedback onwards) starts, to check the 4-page body limit.
+    uv run --with pypdf python scripts/build_report_pdf.py
 """
 
 from __future__ import annotations

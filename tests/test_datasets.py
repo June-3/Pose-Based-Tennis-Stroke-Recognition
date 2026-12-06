@@ -1,8 +1,4 @@
-"""Smoke test the data -> model hand-off (PoseDataset / DataLoader).
-
-Uses a synthetic pose cache written to a tempdir, so no THETIS download and no
-MediaPipe are needed.  The DataLoader part is skipped when torch is absent.
-"""
+"""Tests the pose Dataset and DataLoader on a small synthetic cache."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Smoke test the shared training loop on a tiny synthetic problem (torch)."""
+"""Tests the training loop, early stopping and checkpoint resume."""
 
 from __future__ import annotations
 

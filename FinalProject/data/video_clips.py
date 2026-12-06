@@ -1,10 +1,5 @@
-"""Model B input pipeline: sample 16 RGB frames per clip for R(2+1)D-18.
-
-A clip is reduced to a fixed number of uniformly spaced frames (optionally over
-a cropped temporal window, for time-stretch augmentation), resized to a square,
-and normalised with the Kinetics-400 statistics the pretrained backbone expects.
-The frame-index maths, resize, rotation and normalisation are pure numpy so they
-can be unit-tested without OpenCV; only :func:`sample_clip` touches the decoder.
+"""Model B input: 16 evenly spaced RGB frames per clip, resized to 112x112 and
+normalised with the Kinetics-400 mean and std.
 """
 
 import numpy as np

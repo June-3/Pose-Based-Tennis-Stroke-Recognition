@@ -1,15 +1,8 @@
-"""Audit THETIS data quality: decode success and pose-detection rate per clip.
-
-Run this on the GPU machine after ``scripts/prepare_manifest.py`` to confirm the
-data is usable (Layer 3 of the data-correctness checks), not just present:
+"""Checks that every THETIS clip decodes and reports the pose detection rate per class.
 
     uv run python scripts/check_data.py --root data/THETIS --workers 4
 
-It decodes every clip, runs MediaPipe pose, and reports per-class detection
-rates plus any clip that fails to decode or whose pose is detected in fewer than
-``--min-detection-rate`` of its frames.  The full report is written to
-``data/cache/data_quality_report.json`` so the numbers are reproducible and can
-go straight into the final report.
+Writes data/cache/data_quality_report.json.
 """
 
 from __future__ import annotations

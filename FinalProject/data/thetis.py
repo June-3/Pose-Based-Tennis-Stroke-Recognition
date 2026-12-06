@@ -1,11 +1,7 @@
-"""Scan the THETIS dataset into a clip manifest for StrokeSense (Model A and Model B).
+"""Scans the THETIS folders and writes a CSV manifest of every clip.
 
-THETIS ships as ``<root>/VIDEO_RGB/<class>/p<player>_<action>_<seq>.avi``.  This
-module walks that tree, parses the player and class of every clip, and writes a
-flat CSV manifest that the split and feature-caching steps read back.  Folder
-names are authoritative for the class; the short action token inside the file
-name is only used as a cross-check and is canonicalised through
-``config.CLASS_ALIASES``.
+Expected layout: <root>/VIDEO_RGB/<class>/p<player>_<action>_s<take>.avi.
+The class comes from the folder name.
 """
 
 import csv
@@ -15,11 +11,7 @@ from pathlib import Path
 
 from FinalProject import config
 
-#: ``p<player>_<token>_s<take>.avi`` in the real THETIS release (e.g.
-#: ``p10_backhand_s1.avi``); a bare numeric take (``..._1``) is also accepted.
-#: The token may itself contain underscores (for example ``backhand_slice``),
-#: so the player and take are anchored to the ends and the token is whatever is
-#: left in the middle.  The ``s`` take prefix is optional.
+# e.g. p10_backhand_s1.avi or p10_backhand_slice_1.avi
 _FILENAME_RE = re.compile(r"^p(\d+)_(.+)_s?(\d+)$", re.IGNORECASE)
 
 

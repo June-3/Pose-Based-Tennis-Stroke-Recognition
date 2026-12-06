@@ -1,17 +1,4 @@
-"""CPU-only smoke test for the data pipeline (M1).
-
-No dataset, GPU or network access is required: the test fabricates a THETIS
-shaped directory tree with empty ``.avi`` files, then checks the scanner, the
-player split and the JSON/CSV round-trips.
-
-Run either with pytest::
-
-    pytest tests/test_data_pipeline.py -q
-
-or directly::
-
-    python tests/test_data_pipeline.py
-"""
+"""Tests the manifest scanner and player split on a fake THETIS folder."""
 
 from __future__ import annotations
 

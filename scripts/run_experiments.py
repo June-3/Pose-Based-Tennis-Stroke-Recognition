@@ -1,20 +1,10 @@
-"""Train every model and write the main results table (run on the GPU machine).
+"""Trains every model and writes the main results table.
 
-This is the single command that reproduces the headline numbers.  Prerequisites:
+    uv run python scripts/run_experiments.py
+    uv run python scripts/run_experiments.py --models pose,video
 
-    uv run python scripts/prepare_manifest.py --root data/THETIS
-    uv run python scripts/prepare_features.py --kind pose --workers 4   # Model A + forest
-    uv run python scripts/run_experiments.py                            # this script
-
-It runs the random baseline, the Random Forest, Model A (BiLSTM) and Model B
-(R(2+1)D-18), scores them all through ``FinalProject.evaluate`` on the held-out
-test split, and writes:
-
-    results/results.json       accuracy / macro-F1 / per-class / latency per model
-    outputs/confusion_<name>.png   one confusion matrix per model
-
-Pick a subset with ``--models random,forest,pose,video`` (default: all).  Model A
-and the forest need the pose cache; Model B decodes video on the fly.
+Needs the manifest and pose cache first (prepare_manifest.py,
+prepare_features.py). Writes results/results.json and the checkpoints.
 """
 
 from __future__ import annotations
@@ -91,7 +81,7 @@ def run_forest(records, assignment, cache_root, **_):
     return evaluate.classification_metrics(y_test, y_pred), None
 
 
-def run_pose(records, assignment, cache_root, device, num_workers, **_):
+def _train_pose(name, mixup_alpha, cache_root, device, num_workers):
     from FinalProject import training
     from FinalProject.models import bilstm
 
@@ -108,16 +98,25 @@ def run_pose(records, assignment, cache_root, device, num_workers, **_):
         grad_clip=5.0,
         device=device,
         log=LOGGER.info,
-        mixup_alpha=config.POSE_TRAIN.mixup_alpha,
-        checkpoint_path=config.CHECKPOINT_DIR / "pose_train.ckpt",
+        mixup_alpha=mixup_alpha,
+        checkpoint_path=config.CHECKPOINT_DIR / f"{name}_train.ckpt",
     )
     y_true, y_pred, _ = evaluate.predict_torch(model, loaders["test"], device)
     metrics = evaluate.classification_metrics(y_true, y_pred)
     example, _ = next(iter(loaders["test"]))
     metrics["latency_ms_per_clip"] = evaluate.inference_latency(model, example, device=device)
     metrics["epochs_trained"] = len(history)
-    _save_weights(model, "pose")
+    _save_weights(model, name)
     return metrics, history
+
+
+def run_pose(cache_root, device, num_workers, **_):
+    return _train_pose("pose", config.POSE_TRAIN.mixup_alpha, cache_root, device, num_workers)
+
+
+def run_pose_base(cache_root, device, num_workers, **_):
+    """Model A without mixup (the base recipe before the ablation)."""
+    return _train_pose("pose_base", 0.0, cache_root, device, num_workers)
 
 
 def run_video(records, assignment, root, device, num_workers, **_):
@@ -153,12 +152,18 @@ def run_video(records, assignment, root, device, num_workers, **_):
     return metrics, {"head": hist1, "finetune": hist2}
 
 
-RUNNERS = {"random": run_random, "forest": run_forest, "pose": run_pose, "video": run_video}
+RUNNERS = {
+    "random": run_random,
+    "forest": run_forest,
+    "pose_base": run_pose_base,
+    "pose": run_pose,
+    "video": run_video,
+}
 
 
 def build_parser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--models", default="random,forest,pose,video", help="comma-separated subset of RUNNERS")
+    parser.add_argument("--models", default="random,forest,pose_base,pose,video", help="comma-separated subset of RUNNERS")
     parser.add_argument("--root", default=str(config.THETIS_ROOT))
     parser.add_argument("--manifest", default=str(config.DATA_ROOT / "manifest.csv"))
     parser.add_argument("--split-file", default=str(config.SPLIT_DIR / f"player_split_seed{config.SEED}.json"))
@@ -203,8 +208,7 @@ def main(argv=None):
         if history is not None:
             write_json(history, config.OUTPUT_DIR / f"history_{name}.json")
 
-        # Merge after every model: a later crash keeps the finished numbers, and
-        # entries written by the notebooks for other models are preserved.
+        # Saved after each model so a crash doesn't lose finished results.
         evaluate.record_result(name, metrics, args.results)
 
     print("\n" + "=" * 58)

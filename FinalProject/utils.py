@@ -1,8 +1,4 @@
-"""Small shared helpers: seeding, logging, JSON/CSV IO and formatting.
-
-Kept dependency-free (standard library only) so it can be imported
-everywhere, including CPU-only utility scripts.
-"""
+"""Helpers for seeding, logging and reading/writing JSON and CSV."""
 
 from __future__ import annotations
 

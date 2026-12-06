@@ -1,11 +1,4 @@
-"""CPU smoke tests for the Model A / Model B input pipelines.
-
-Everything here runs on synthetic arrays: no THETIS download, no MediaPipe, no
-GPU. OpenCV is not touched either - the decoding wrappers are exercised only
-through their pure-numpy helpers.
-
-Run with ``python tests/test_features.py`` (or pytest) after installing numpy.
-"""
+"""Tests the pose and video preprocessing on synthetic arrays."""
 
 from __future__ import annotations
 

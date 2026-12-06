@@ -1,8 +1,4 @@
-"""Tests for the baseline models (summary features, random guessing, forest).
-
-The numpy parts run anywhere; the Random Forest check is skipped if scikit-learn
-is not importable.
-"""
+"""Tests for the baselines (summary features, random guessing, forest)."""
 
 from __future__ import annotations
 

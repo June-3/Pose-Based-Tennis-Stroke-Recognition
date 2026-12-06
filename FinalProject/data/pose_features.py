@@ -1,12 +1,7 @@
-"""Model A input pipeline: MediaPipe pose keypoints to a normalised sequence.
+"""Model A input: MediaPipe pose keypoints turned into a normalised sequence.
 
-Each frame's 33 landmarks are centred on the hip midpoint and scaled by the
-shoulder-hip distance, so the representation is invariant to where the player
-stands and how large they appear.  Missing detections are linearly interpolated,
-the variable-length clip is resampled to a fixed 64x99 sequence at training
-time, and motion-aware augmentation (small rotations and time-stretch crops, but
-never a horizontal flip) is applied.  The numeric helpers are pure numpy and
-unit-tested; only :class:`PoseExtractor` needs MediaPipe and OpenCV.
+Landmarks are centred on the hips and scaled by the shoulder-hip distance,
+missing frames are interpolated, and each clip is resampled to 64 frames.
 """
 
 from pathlib import Path
@@ -150,8 +145,7 @@ def augment_sequence(sequence, rng, augment=config.AUGMENT):
 
     angle = rng.uniform(-augment.max_rotation_degrees, augment.max_rotation_degrees)
     out = rotate_sequence(cropped, angle)
-    # Optional extras; skipped entirely at their defaults so the base recipe's
-    # random stream is unchanged.
+    # Skipped at the defaults so the base recipe gets the same random numbers.
     if augment.scale_min != 1.0 or augment.scale_max != 1.0:
         out = out * np.float32(rng.uniform(augment.scale_min, augment.scale_max))
     if augment.jitter_std > 0:
@@ -208,7 +202,7 @@ def load_sequence(path):
         )
 
 
-#: MediaPipe Pose Landmarker (lite) model asset, and where it is cached locally.
+# MediaPipe Pose Landmarker (lite) model asset, and where it is cached locally.
 _POSE_MODEL_URL = (
     "https://storage.googleapis.com/mediapipe-models/pose_landmarker/"
     "pose_landmarker_lite/float16/latest/pose_landmarker_lite.task"

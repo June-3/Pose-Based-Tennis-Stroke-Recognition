@@ -1,4 +1,4 @@
-"""Forward/shape/trainability smoke tests for Model A and Model B (torch)."""
+"""Shape and freezing tests for Model A and Model B."""
 
 from __future__ import annotations
 

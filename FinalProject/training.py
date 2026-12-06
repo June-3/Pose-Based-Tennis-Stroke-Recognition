@@ -1,18 +1,8 @@
-"""Shared training loop for Model A (BiLSTM) and Model B (R(2+1)D-18).
+"""Training loop used by both models: Adam, cross entropy and early stopping
+on validation macro-F1.
 
-Both models are trained the same way so the comparison is fair: Adam, cross
-entropy, and early stopping on the validation score.  The loop is model-agnostic
--- it only assumes ``model(x) -> (batch, 12)`` logits -- and returns the model
-restored to its best-validation weights plus a per-epoch history.
-
-Two-stage fine-tuning (Model B's head-only then unfreeze) is done by calling
-:func:`train_model` twice: first with ``params`` set to the head, then again
-with a lower ``lr`` and the unfrozen parameters.
-
-Crash safety: pass ``checkpoint_path`` and the loop writes its full state
-(weights, optimiser, early-stopping counters, history) after every epoch, and
-resumes from that file when called again -- so an interrupted run loses at most
-one epoch.  A finished stage is marked as such and is not re-trained.
+If checkpoint_path is given, the state is saved after every epoch so an
+interrupted run can resume.
 """
 
 import copy
@@ -129,7 +119,7 @@ def train_model(
             },
             tmp,
         )
-        os.replace(tmp, checkpoint_path)  # atomic: a crash mid-write keeps the previous file
+        os.replace(tmp, checkpoint_path)  # so a crash mid-save keeps the old file
 
     for epoch in range(start_epoch, epochs + 1):
         model.train()

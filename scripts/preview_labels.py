@@ -1,14 +1,6 @@
-"""Save a labelled gallery: one sample frame per class, label underneath.
-
-A quick visual sanity check that the folder-based labels match what the player
-is actually doing.  Run it where THETIS lives:
+"""Saves one sample frame per class to outputs/label_preview.png to check labels.
 
     uv run python scripts/preview_labels.py --root data/THETIS
-
-It samples a frame from one clip per class and lays them in a grid, writing
-``outputs/label_preview.png``.  The two functions below (:func:`sample_frames`
-and :func:`make_gallery`) are also importable, so the same figure can be shown
-inline in the notebook.
 """
 
 from __future__ import annotations

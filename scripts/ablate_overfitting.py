@@ -1,19 +1,11 @@
-"""Overfitting ablation for Model A (BiLSTM): five regularisers vs. the base recipe.
+"""Overfitting ablation for Model A: base recipe plus five regularisers, 3 seeds each.
 
-Each variant changes exactly one thing relative to the base recipe in
-``config.POSE_TRAIN`` / ``config.AUGMENT``, and every variant is trained with
-several seeds because the 8-player validation split is small (288 clips) and a
-single run is too noisy to rank recipes.  The winner is picked on **mean
-validation macro-F1**; test numbers are reported alongside but never used to
-choose.
+The winner is picked on mean validation macro-F1 (test is not used to choose).
 
-    uv run python scripts/ablate_overfitting.py                 # all variants, seeds 42-44
+    uv run python scripts/ablate_overfitting.py
     uv run python scripts/ablate_overfitting.py --variants base,mixup --seeds 42
 
-Writes one ``results/ablation/runs_s<seed>.json`` per seed (so seeds can run as
-parallel processes; finished runs are skipped on restart), the merged
-``results/ablation/summary.json``, and per-run histories under
-``outputs/ablation/``.
+Writes results/ablation/runs_s<seed>.json and results/ablation/summary.json.
 """
 
 from __future__ import annotations
@@ -35,7 +27,7 @@ from FinalProject.utils import ensure_dir, get_logger, read_json, set_seed, writ
 
 LOGGER = get_logger("scripts.ablate_overfitting")
 
-#: One change per variant relative to the base recipe.
+# One change per variant relative to the base recipe.
 VARIANTS = {
     "base": {},
     "regularise": {"dropout": 0.5, "weight_decay": 1e-3},

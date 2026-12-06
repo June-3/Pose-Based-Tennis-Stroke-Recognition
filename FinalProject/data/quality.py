@@ -1,16 +1,6 @@
-"""Pose-detection quality audit for THETIS (Layer 3 data correctness).
+"""Checks that each clip decodes and how often MediaPipe detects the player.
 
-The manifest scan (Layer 2) only checks file names and counts.  It cannot tell
-whether a clip actually decodes or whether MediaPipe finds the player: a clip
-where the pose is detected in only a handful of frames still "passes" the count
-check but yields garbage features for Model A.  This module measures, per clip,
-the fraction of frames with a valid detection and the clip length, then
-aggregates per class and flags clips that fail to decode or fall below a
-detection threshold.
-
-:func:`summarize_quality` is pure (no video, no MediaPipe) so it is unit-tested
-on synthetic entries; :func:`clip_quality` is the per-clip measurement that the
-``scripts/check_data.py`` CLI runs over the dataset.
+Used by scripts/check_data.py.
 """
 
 from FinalProject import config

@@ -1,16 +1,5 @@
-"""Shared evaluation for every StrokeSense model (baselines, Model A, Model B).
-
-So the baseline, the BiLSTM and the R(2+1)D-18 are judged identically, all
-scoring goes through here.  The metric functions take plain label arrays and are
-pure numpy (no torch, no sklearn), so they are unit-testable and match
-``sklearn``'s macro-averaging with ``zero_division=0``:
-
-* :func:`accuracy`, :func:`macro_f1`, :func:`confusion_matrix`,
-  :func:`per_class_report`, bundled by :func:`classification_metrics`.
-
-Two torch helpers turn a model + DataLoader into those label arrays
-(:func:`predict_torch`) and measure forward-pass latency
-(:func:`inference_latency`); torch is imported lazily inside them.
+"""Metrics shared by every model: accuracy, macro-F1, confusion matrix,
+per-class scores and inference latency, plus the plotting helpers.
 """
 
 from pathlib import Path
@@ -89,7 +78,7 @@ def macro_f1(y_true, y_pred, num_classes=config.NUM_CLASSES):
 
 
 def classification_metrics(y_true, y_pred, num_classes=config.NUM_CLASSES, class_names=config.CLASS_NAMES):
-    """Bundle the headline metrics every model reports.
+    """Compute all the metrics we report for a model.
 
     args:
         y_true: int label array of shape ``(N,)``
@@ -167,7 +156,7 @@ def inference_latency(model, example_input, repeats=50, warmup=5, device="cpu"):
         warmup: untimed forward passes first (fills caches / lazy init)
         device: torch device string
     outputs:
-        mean latency in milliseconds **per clip** (batch time / batch size)
+        mean latency in milliseconds per clip (batch time / batch size)
     """
     import time
 

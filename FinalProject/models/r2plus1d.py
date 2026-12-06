@@ -1,13 +1,7 @@
-"""Model B: torchvision R(2+1)D-18, Kinetics-400 pretrained, new 12-class head.
+"""Model B: R(2+1)D-18 pretrained on Kinetics-400 with a new 12-class head.
 
-Input is a ``(batch, 3, num_frames, 112, 112)`` clip.  The spatio-temporal
-backbone is reused from Kinetics-400 and only the final fully-connected layer is
-replaced with a fresh 12-class head.  Fine-tuning is two-stage (config
-``VIDEO_TRAIN``): first train the head with the backbone frozen, then unfreeze
-the last residual block (``layer4``) at a lower learning rate.
-
-torchvision is imported lazily, so importing this module stays cheap and the
-Kinetics weights are only downloaded when ``pretrained=True`` is actually used.
+Fine-tuned in two stages: first the head only, then layer4 is unfrozen at a
+lower learning rate.
 """
 
 from torch import nn

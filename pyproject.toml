@@ -20,10 +20,7 @@ dependencies = [
     "jupyterlab>=4.0",
 ]
 
-# torch/torchvision are installed through a CPU or CUDA extra so the same
-# lockfile works on a laptop and on the TALC GPU machine.  Pick exactly one:
-#   uv sync --extra cpu          # laptop / CI
-#   uv sync --extra cuda         # GPU machine (Tesla T4, CUDA 12.6)
+# Pick one: uv sync --extra cpu  or  uv sync --extra cuda (CUDA 12.6)
 [project.optional-dependencies]
 cpu = [
     "torch>=2.1",
