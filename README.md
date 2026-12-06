@@ -12,7 +12,7 @@ We classify 12 tennis strokes from the THETIS dataset and compare two models:
 
 Baselines are random guessing and a Random Forest on pose summary statistics.
 All models use the same player-level 70/15/15 split (39/8/8 players), so no
-player is in both train and test. The report is in [report/report.pdf](report/report.pdf).
+player is in both train and test. The report is in [report/Group17FinalReport.pdf](report/Group17FinalReport.pdf).
 
 ## Main results (test split: 288 clips, 8 unseen players)
 
@@ -37,7 +37,7 @@ run on one RTX 3070 (8 GB).
 | Code | `FinalProject/` (package), `scripts/`, notebooks `00`-`04`, `tests/` |
 | Trained checkpoints | `FinalProject/checkpoints/pose.pt` (Model A, final), `pose_base.pt` (Model A, base recipe), `video.pt` (Model B, 125 MB) |
 | Results | `results/results.json`, `results/ablation/`, `outputs/history_*.json` (training curves) |
-| Report | `report/report.pdf` (source `report/report.html`) |
+| Report | `report/Group17FinalReport.pdf`, figures in `report/figures/` |
 | Dataset | Not included (several GB). Download link and script below. |
 
 ## Repository layout
@@ -57,7 +57,7 @@ scripts/
   check_data.py        optional data quality check
   run_experiments.py   train and test every model -> results/results.json
   ablate_overfitting.py  Model A overfitting ablation -> results/ablation/
-  make_report_figures.py, build_report_pdf.py, build_report_docx.py
+  make_report_figures.py  regenerate the report figures from results/
 00_data.ipynb ... 04_improvements.ipynb   step-by-step notebooks
 tests/                 unit tests on synthetic data (no dataset or GPU needed)
 ```
@@ -167,6 +167,5 @@ DataLoaders, the metrics, the training loop and both models.
   (C. Szegedy et al., CVPR 2016), both used in the ablation.
 - **Libraries:** PyTorch, torchvision, MediaPipe, OpenCV, NumPy, scikit-learn,
   matplotlib, Jupyter, uv.
-- **AI tool use:** parts of the code scaffolding, tests, figure scripts, documentation
-  and report drafting were produced with the assistance of an AI coding assistant
-  (Claude); all outputs were reviewed, run and verified by the authors.
+- **AI tool use:** AI was used to make parts of the code scaffolding and help with error messages, help with documentation inclduing this README
+  and pdf report structure was drafted with the assistance of an AI coding assistant (Claude); all outputs were reviewed, run and verified by the authors.
