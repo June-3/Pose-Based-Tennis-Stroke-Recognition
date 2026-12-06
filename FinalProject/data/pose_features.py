@@ -132,7 +132,8 @@ def crop_span(sequence, span, offset=0.0):
 
 
 def augment_sequence(sequence, rng, augment=config.AUGMENT):
-    """Apply motion-aware augmentation (time-stretch crop + small rotation).
+    """Apply motion-aware augmentation (time-stretch crop + small rotation,
+    plus optional whole-body scaling and keypoint jitter).
 
     args:
         sequence: float array of shape ``(T, feature_dim)``
@@ -148,7 +149,14 @@ def augment_sequence(sequence, rng, augment=config.AUGMENT):
     cropped = crop_span(sequence, span, offset)
 
     angle = rng.uniform(-augment.max_rotation_degrees, augment.max_rotation_degrees)
-    return rotate_sequence(cropped, angle)
+    out = rotate_sequence(cropped, angle)
+    # Optional extras; skipped entirely at their defaults so the base recipe's
+    # random stream is unchanged.
+    if augment.scale_min != 1.0 or augment.scale_max != 1.0:
+        out = out * np.float32(rng.uniform(augment.scale_min, augment.scale_max))
+    if augment.jitter_std > 0:
+        out = out + rng.normal(0.0, augment.jitter_std, out.shape).astype(np.float32)
+    return out.astype(np.float32)
 
 
 class PoseSequence:

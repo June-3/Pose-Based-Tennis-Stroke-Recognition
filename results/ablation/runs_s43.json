@@ -1,0 +1,80 @@
+[
+  {
+    "best_epoch": 16,
+    "epochs": 26,
+    "gap_at_best": 0.44340644314078526,
+    "params": 632844,
+    "seed": 43,
+    "test_acc": 0.5,
+    "test_macro_f1": 0.48894592552223687,
+    "train_seconds": 304.6929779000002,
+    "val_acc": 0.5868055555555556,
+    "val_macro_f1": 0.590078989926966,
+    "variant": "base"
+  },
+  {
+    "best_epoch": 17,
+    "epochs": 27,
+    "gap_at_best": 0.3731858227667305,
+    "params": 632844,
+    "seed": 43,
+    "test_acc": 0.4965277777777778,
+    "test_macro_f1": 0.47218071116431215,
+    "train_seconds": 311.3952011000001,
+    "val_acc": 0.5868055555555556,
+    "val_macro_f1": 0.580922108779311,
+    "variant": "regularise"
+  },
+  {
+    "best_epoch": 18,
+    "epochs": 28,
+    "gap_at_best": 0.11957949977315052,
+    "params": 632844,
+    "seed": 43,
+    "test_acc": 0.5625,
+    "test_macro_f1": 0.5397686930094403,
+    "train_seconds": 325.3653378000008,
+    "val_acc": 0.6041666666666666,
+    "val_macro_f1": 0.5963756187637353,
+    "variant": "label_smoothing"
+  },
+  {
+    "best_epoch": 28,
+    "epochs": 38,
+    "gap_at_best": 0.6396897749343828,
+    "params": 632844,
+    "seed": 43,
+    "test_acc": 0.5208333333333334,
+    "test_macro_f1": 0.5135414364415719,
+    "train_seconds": 440.7673622000002,
+    "val_acc": 0.6284722222222222,
+    "val_macro_f1": 0.6239391324615963,
+    "variant": "strong_augment"
+  },
+  {
+    "best_epoch": 34,
+    "epochs": 44,
+    "gap_at_best": 0.13888017981819967,
+    "params": 632844,
+    "seed": 43,
+    "test_acc": 0.5833333333333334,
+    "test_macro_f1": 0.568660995852745,
+    "train_seconds": 500.41916050000145,
+    "val_acc": 0.6493055555555556,
+    "val_macro_f1": 0.6440052254614707,
+    "variant": "mixup"
+  },
+  {
+    "best_epoch": 25,
+    "epochs": 35,
+    "gap_at_best": 0.5336479897852296,
+    "params": 185356,
+    "seed": 43,
+    "test_acc": 0.4791666666666667,
+    "test_macro_f1": 0.4485581241479813,
+    "train_seconds": 394.9988685999997,
+    "val_acc": 0.625,
+    "val_macro_f1": 0.6134051798832912,
+    "variant": "smaller_model"
+  }
+]

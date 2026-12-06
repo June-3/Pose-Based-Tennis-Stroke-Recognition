@@ -180,6 +180,11 @@ class AugmentConfig:
     time_stretch_min: float = 0.85
     time_stretch_max: float = 1.15
     allow_horizontal_flip: bool = False
+    #: Pose-only extras (off by default; used by the overfitting ablation).
+    #: Gaussian noise on every coordinate, and a random whole-body scale.
+    jitter_std: float = 0.0
+    scale_min: float = 1.0
+    scale_max: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -194,6 +199,9 @@ class PoseTrainConfig:
     batch_size: int = 32
     max_epochs: int = 60
     patience: int = 10
+    #: Mixup Beta(alpha, alpha); won the overfitting ablation
+    #: (scripts/ablate_overfitting.py: val macro-F1 0.636 vs 0.607 base, 3 seeds).
+    mixup_alpha: float = 0.2
 
 
 @dataclass(frozen=True)

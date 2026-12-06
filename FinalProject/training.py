@@ -60,6 +60,8 @@ def train_model(
     num_classes=config.NUM_CLASSES,
     log=print,
     checkpoint_path=None,
+    label_smoothing=0.0,
+    mixup_alpha=0.0,
 ):
     """Train a model with Adam + early stopping on the validation score.
 
@@ -78,12 +80,17 @@ def train_model(
         num_classes: for the validation macro-F1
         log: where to print progress (``print`` or a logger call)
         checkpoint_path: optional file for per-epoch state; resumed if it exists
+        label_smoothing: soften the training targets by this amount (0 = off)
+        mixup_alpha: Beta(alpha, alpha) mixup of input pairs and their labels
+            during training (0 = off); validation always uses plain cross-entropy
     outputs:
         ``(model, history)`` -- the model restored to its best-validation weights,
         and a list of per-epoch dicts
     """
     model.to(device)
-    criterion = nn.CrossEntropyLoss()
+    criterion = nn.CrossEntropyLoss(label_smoothing=label_smoothing)
+    val_criterion = nn.CrossEntropyLoss()  # comparable val loss across recipes
+    mix_rng = np.random.default_rng(config.SEED)
     optimizer = torch.optim.Adam(
         params if params is not None else model.parameters(), lr=lr, weight_decay=weight_decay
     )
@@ -131,8 +138,15 @@ def train_model(
         for x, y in train_loader:
             y = _as_labels(y, device)
             optimizer.zero_grad()
-            logits = model(x.to(device))
-            loss = criterion(logits, y)
+            x = x.to(device)
+            if mixup_alpha > 0:
+                lam = float(mix_rng.beta(mixup_alpha, mixup_alpha))
+                perm = torch.randperm(len(y), device=device)
+                logits = model(lam * x + (1 - lam) * x[perm])
+                loss = lam * criterion(logits, y) + (1 - lam) * criterion(logits, y[perm])
+            else:
+                logits = model(x)
+                loss = criterion(logits, y)
             loss.backward()
             if grad_clip is not None:
                 nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
@@ -142,7 +156,7 @@ def train_model(
         train_loss = loss_sum / max(total, 1)
 
         y_true, y_pred, _ = evaluate.predict_torch(model, val_loader, device)
-        val_loss = _mean_loss(model, val_loader, criterion, device)
+        val_loss = _mean_loss(model, val_loader, val_criterion, device)
         val_acc = evaluate.accuracy(y_true, y_pred)
         val_f1 = evaluate.macro_f1(y_true, y_pred, num_classes)
         history.append(

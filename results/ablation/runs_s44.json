@@ -1,0 +1,80 @@
+[
+  {
+    "best_epoch": 33,
+    "epochs": 43,
+    "gap_at_best": 0.884071000705757,
+    "params": 632844,
+    "seed": 44,
+    "test_acc": 0.5520833333333334,
+    "test_macro_f1": 0.5425336191789262,
+    "train_seconds": 501.37234290000015,
+    "val_acc": 0.6284722222222222,
+    "val_macro_f1": 0.6220662213339238,
+    "variant": "base"
+  },
+  {
+    "best_epoch": 24,
+    "epochs": 34,
+    "gap_at_best": 0.44720340692079985,
+    "params": 632844,
+    "seed": 44,
+    "test_acc": 0.46875,
+    "test_macro_f1": 0.44306136701538695,
+    "train_seconds": 393.4561173000002,
+    "val_acc": 0.6284722222222222,
+    "val_macro_f1": 0.6212653376647358,
+    "variant": "regularise"
+  },
+  {
+    "best_epoch": 20,
+    "epochs": 30,
+    "gap_at_best": 0.054656086484251576,
+    "params": 632844,
+    "seed": 44,
+    "test_acc": 0.5381944444444444,
+    "test_macro_f1": 0.5252290526475074,
+    "train_seconds": 348.13838289999876,
+    "val_acc": 0.6076388888888888,
+    "val_macro_f1": 0.6055935020825142,
+    "variant": "label_smoothing"
+  },
+  {
+    "best_epoch": 35,
+    "epochs": 45,
+    "gap_at_best": 0.7515439960012408,
+    "params": 632844,
+    "seed": 44,
+    "test_acc": 0.5347222222222222,
+    "test_macro_f1": 0.5141765783488867,
+    "train_seconds": 518.3751164999994,
+    "val_acc": 0.6388888888888888,
+    "val_macro_f1": 0.6279039951003769,
+    "variant": "strong_augment"
+  },
+  {
+    "best_epoch": 28,
+    "epochs": 38,
+    "gap_at_best": 0.1254822744263544,
+    "params": 632844,
+    "seed": 44,
+    "test_acc": 0.5972222222222222,
+    "test_macro_f1": 0.5834626167276301,
+    "train_seconds": 435.58704450000005,
+    "val_acc": 0.6284722222222222,
+    "val_macro_f1": 0.6262952763202584,
+    "variant": "mixup"
+  },
+  {
+    "best_epoch": 16,
+    "epochs": 26,
+    "gap_at_best": 0.2747764482117785,
+    "params": 185356,
+    "seed": 44,
+    "test_acc": 0.4513888888888889,
+    "test_macro_f1": 0.4416322626860774,
+    "train_seconds": 291.2146281000005,
+    "val_acc": 0.6319444444444444,
+    "val_macro_f1": 0.6261970476930431,
+    "variant": "smaller_model"
+  }
+]

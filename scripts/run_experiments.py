@@ -108,6 +108,7 @@ def run_pose(records, assignment, cache_root, device, num_workers, **_):
         grad_clip=5.0,
         device=device,
         log=LOGGER.info,
+        mixup_alpha=config.POSE_TRAIN.mixup_alpha,
         checkpoint_path=config.CHECKPOINT_DIR / "pose_train.ckpt",
     )
     y_true, y_pred, _ = evaluate.predict_torch(model, loaders["test"], device)
