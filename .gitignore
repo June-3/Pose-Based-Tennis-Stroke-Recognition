@@ -24,9 +24,14 @@ env/
 *.pt
 *.pth
 *.ckpt
-FinalProject/checkpoints/
+FinalProject/checkpoints/*
+# ...except the small final Model A weights (Model B's 125 MB video.pt is a GitHub Release asset, see README)
+!FinalProject/checkpoints/pose.pt
+!FinalProject/checkpoints/pose_base.pt
 /runs/
-/outputs/
+/outputs/*
+# ...except the training histories the report figures are drawn from
+!/outputs/history_*.json
 /logs/
 
 # OS / editor
